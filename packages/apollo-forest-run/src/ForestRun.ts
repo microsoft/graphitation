@@ -11,6 +11,7 @@ import type {
   CacheConfig,
   CacheEnv,
   DataForest,
+  ExecutionWriteOptions,
   HistoryPartitions,
   OptimisticLayer,
   SerializedCache,
@@ -41,6 +42,11 @@ import {
   transformDocument,
 } from "./cache/descriptor";
 import { isWrite, write } from "./cache/write";
+import {
+  isSubsequentResult,
+  writeInitialResult,
+  writeSubsequentResult,
+} from "./incremental/execution";
 import { fieldToStringKey, identify } from "./cache/keys";
 import { createCacheEnvironment } from "./cache/env";
 import { SourceObject } from "./values/types";
@@ -211,6 +217,51 @@ export class ForestRun<
     const transaction = peek(this.transactionStack);
     assert(transaction);
     const result = write(this.env, this.store, transaction, options);
+    transaction.changelog.push(result);
+
+    const incoming = result.incoming;
+    return incoming.nodes.size ? getRef(incoming.rootNodeKey) : undefined;
+  }
+
+  /**
+   * Writes an execution result: a complete result, or results of incremental delivery (`@defer`).
+   *
+   * Complete and initial results are written as with `write` (and return the root reference).
+   * Each deferred fragment of a subsequent result is written as a regular result rooted at its object
+   * (returns `undefined`).
+   */
+  public writeExecutionResult(
+    options: ExecutionWriteOptions,
+  ): Reference | undefined {
+    return this.transactionStack.length
+      ? this.runWriteExecutionResult(options)
+      : this.runTransaction({
+          update: () => this.runWriteExecutionResult(options),
+        });
+  }
+
+  private runWriteExecutionResult(
+    options: ExecutionWriteOptions,
+  ): Reference | undefined {
+    const transaction = peek(this.transactionStack);
+    assert(transaction);
+    // Execution results are written to the base forest only (never optimistic)
+    assert(!transaction.optimisticLayer && !transaction.forceOptimistic);
+
+    const { execution } = options;
+    if (isSubsequentResult(execution)) {
+      transaction.changelog.push(
+        ...writeSubsequentResult(this.env, this.store, transaction, {
+          ...options,
+          execution,
+        }),
+      );
+      return undefined;
+    }
+    const result = writeInitialResult(this.env, this.store, transaction, {
+      ...options,
+      execution,
+    });
     transaction.changelog.push(result);
 
     const incoming = result.incoming;

@@ -10,6 +10,7 @@ import type {
   Store,
   Transaction,
   WriteResult,
+  WriteHooks,
 } from "./types";
 import type { NodeKey, OperationDescriptor } from "../descriptor/types";
 import { assert } from "../jsutils/assert";
@@ -26,7 +27,7 @@ import {
   getEffectiveReadLayers,
   touchOperation,
 } from "./store";
-import { diffTree, GraphDifference } from "../diff/diffTree";
+import { diffTree, diffTreeNodes, GraphDifference } from "../diff/diffTree";
 import {
   resolveAffectedOperations,
   updateAffectedTrees,
@@ -44,30 +45,40 @@ export function write(
   store: Store,
   activeTransaction: Transaction,
   options: Cache.WriteOptions,
+  hooks?: WriteHooks,
 ): WriteResult {
   const { mergePolicies, objectKey, addTypename, keyMap } = env;
   const targetForest = getActiveForest(store, activeTransaction);
+  const part = hooks?.part;
 
   const writeData =
     typeof options.result === "object" && options.result !== null
       ? options.result
       : {};
-  const rootNodeKey = options.dataId ?? objectKey(writeData);
+  const rootNodeKey = part
+    ? part.descriptor.rootNodeKey
+    : options.dataId ?? objectKey(writeData);
   assert(rootNodeKey !== false);
 
   // ApolloCompat (apollo allows writing fragments without proper id in the data)
   if (rootNodeKey !== undefined && options.dataId) {
     keyMap?.set(writeData, rootNodeKey);
   }
-  const operationDescriptor = resolveOperationDescriptor(
-    env,
-    store,
-    options.query,
-    options.variables,
-    rootNodeKey,
-  );
-  touchOperation(env, store, operationDescriptor);
-  if (!operationDescriptor.cache) {
+  // Parts of incremental results are never stored on their own: their descriptors are not registered,
+  //   not tracked for eviction and not released with non-cacheable operations
+  const operationDescriptor =
+    part?.descriptor ??
+    resolveOperationDescriptor(
+      env,
+      store,
+      options.query,
+      options.variables,
+      rootNodeKey,
+    );
+  if (!part) {
+    touchOperation(env, store, operationDescriptor);
+  }
+  if (!operationDescriptor.cache && !part) {
     // Results of this operation are never stored, so nothing will ever evict its descriptor.
     // Remember it, so that the outermost transaction can release it on completion.
     // (the set only exists when `env.cleanupNonCacheableOperations` is enabled)
@@ -82,12 +93,9 @@ export function write(
     throw new Error(`Could not identify object ${inspect(writeData)}`);
   }
 
-  let existingResult = getExistingResult(
-    env,
-    store,
-    targetForest,
-    operationDescriptor,
-  );
+  let existingResult = part
+    ? undefined
+    : getExistingResult(env, store, targetForest, operationDescriptor);
   const existingData = existingResult?.result.data;
 
   // Safeguard: make sure previous state doesn't leak outside write operation
@@ -104,7 +112,7 @@ export function write(
     };
   }
 
-  if (!ROOT_NODES.includes(operationDescriptor.rootNodeKey)) {
+  if (!ROOT_NODES.includes(operationDescriptor.rootNodeKey) && !part) {
     const typeName = resolveExtraRootNodeType(
       env,
       store,
@@ -128,6 +136,7 @@ export function write(
     undefined,
     existingResult,
   );
+  hooks?.onIndexed?.(incomingResult);
 
   // ApolloCompat: necessary for fragment writes with custom ids
   if (options.dataId && incomingResult.rootNodeKey !== options.dataId) {
@@ -169,6 +178,17 @@ export function write(
     targetForest,
     difference,
   );
+
+  if (part) {
+    applyOwnerDifference(
+      env,
+      store,
+      targetForest,
+      affectedOperations,
+      part.owner,
+      modifiedIncomingResult,
+    );
+  }
 
   const chunkProvider = (key: NodeKey) =>
     getNodeChunks(getEffectiveReadLayers(store, targetForest, false), key);
@@ -216,6 +236,35 @@ export function write(
     affectedNodes: aggregateAllAffectedNodes(difference, allUpdates),
     updateStats: allUpdates.map((update) => update.stats ?? null),
   };
+}
+
+/**
+ * The forest-wide difference of a node is computed against all chunks of the node in the forest
+ * (see diffNodesImpl): fields the owner tree is still missing produce no difference when another tree
+ * already has the same values. So the owner of a deferred part gets its own difference, computed against
+ * its own chunks only. It "fills" deferred fields (DifferenceKind.Filler) and replaces stale values.
+ *
+ * This is the only place where a deferred part is treated differently from a regular write.
+ */
+function applyOwnerDifference(
+  env: CacheEnv,
+  store: Store,
+  targetForest: DataForest | OptimisticLayer,
+  affectedOperationsMutable: Map<OperationDescriptor, NodeDifferenceMap>,
+  owner: OperationDescriptor,
+  incoming: IndexedTree,
+) {
+  const ownerTree = getExistingResult(env, store, targetForest, owner);
+  if (!ownerTree) {
+    // Not stored (e.g. a mutation): the part only updates other operations
+    return;
+  }
+  const ownerDifference = diffTreeNodes(ownerTree, incoming, env);
+  if (ownerDifference.size) {
+    affectedOperationsMutable.set(ownerTree.operation, ownerDifference);
+  } else {
+    affectedOperationsMutable.delete(ownerTree.operation);
+  }
 }
 
 function appendAffectedOperationsFromOtherLayers(

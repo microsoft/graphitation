@@ -39,7 +39,7 @@ export type GraphDifference = {
 
 type Context = {
   env: DiffEnv;
-  forest: IndexedForest;
+  forest?: IndexedForest;
 
   // Accumulated errors
   firstError?: FirstDiffNodeException;
@@ -75,6 +75,50 @@ export function diffNodes(
 ): GraphDifference {
   const context: Context = { env, forest: forest };
   return diffNodesImpl(context, forest, nodes, env, undefined);
+}
+
+/**
+ * Differences of model nodes against chunks of a single base tree (not the whole forest).
+ *
+ * Used for the owner of a deferred part: unlike diffTree, it produces "Filler" differences for fields missing
+ * in this tree even when other trees already have the same values. Diff errors are ignored: missing fields
+ * of the base tree are expected (deferred), missing fields of the model are not written.
+ *
+ * TODO: chunks of a node are aggregated, so a field is not filled in one chunk of the node when another chunk
+ *   of the same node in this tree has the same value. Diff against chunks with missing fields individually.
+ */
+export function diffTreeNodes(
+  base: IndexedTree,
+  model: IndexedTree,
+  env: DiffEnv,
+): NodeDifferenceMap {
+  const context: Context = { env };
+  const nodeDifference: NodeDifferenceMap = new Map();
+
+  for (const [nodeKey, nodeChunks] of model.nodes) {
+    if (!base.nodes.has(nodeKey)) {
+      continue;
+    }
+    nodeDiffState.difference = undefined;
+    nodeDiffState.errors.length = 0;
+
+    const modelNode =
+      nodeChunks.length === 1
+        ? nodeChunks[0]
+        : createObjectAggregate(nodeChunks);
+
+    const difference = diffTreeNode(
+      context,
+      base,
+      modelNode,
+      nodeDifference,
+      nodeDiffState,
+    );
+    if (difference && isDirty(difference)) {
+      nodeDifference.set(nodeKey, difference);
+    }
+  }
+  return nodeDifference;
 }
 
 function diffNodesImpl(

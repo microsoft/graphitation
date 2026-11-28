@@ -33,6 +33,10 @@ import type { TelemetryEvent } from "../telemetry/types";
 import { ExtendedLogger, Logger } from "../jsutils/logger";
 import { GraphDifference, GraphDiffError } from "../diff/diffTree";
 import { ObjectDifference } from "../diff/types";
+import type {
+  ExecutionResult,
+  IncrementalExecution,
+} from "../incremental/types";
 
 export type PartitionOptions = {
   maxOperationCount: number;
@@ -127,6 +131,11 @@ export type Store = {
   partitions: WeakMap<IndexedTree, ResolvedPartition>;
   // Pending scheduled auto-eviction
   pendingEviction: ScheduledEvictionHandle | null;
+  // Pending incremental executions (`@defer`): document -> variablesKey -> execution
+  incrementalExecutions: WeakMap<
+    DocumentNode,
+    Map<string, IncrementalExecution>
+  >;
 };
 
 export type Transaction = {
@@ -330,3 +339,17 @@ export type SerializedCache = Record<
   SerializedOperationKey,
   SerializedOperationInfo
 >;
+
+// Options of ForestRun.writeExecutionResult: the same as of `write`, but with an execution result (instead of `result`)
+export type ExecutionWriteOptions = Omit<Cache.WriteOptions, "result"> & {
+  execution: ExecutionResult;
+};
+
+// Internal hooks of `write` (used by incremental delivery)
+export type WriteHooks = {
+  // Writes a deferred part of the `owner` operation: a non-cacheable result described by `descriptor`.
+  //   The owner tree receives a difference computed against its own chunks (see diffTreeNodes)
+  part?: { descriptor: OperationDescriptor; owner: OperationDescriptor };
+  // Called with the incoming tree right after indexing: before merge policies, i.e. in the server view of data
+  onIndexed?: (tree: IndexedTree) => void;
+};
