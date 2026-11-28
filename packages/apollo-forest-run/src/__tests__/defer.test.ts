@@ -1761,6 +1761,44 @@ describe("@defer: subsequent results", () => {
       expect(diff.complete).toBe(false);
     });
 
+    it("reports missing fields of a replaced list item when a parent patch delivers to the original item", () => {
+      const query = gql`
+        query {
+          viewer {
+            id
+            users {
+              id
+              name
+            }
+            ... @defer {
+              users {
+                bio
+              }
+            }
+          }
+        }
+      `;
+      const userB = { __typename: "User", id: "B", name: "B" };
+      const { diff } = deliver(
+        query,
+        {
+          viewer: {
+            ...user,
+            users: [{ __typename: "User", id: "A", name: "A" }],
+          },
+        },
+        // A write of the same operation (without deferred fields)
+        { query, data: { viewer: { ...user, users: [userB] } } },
+        [{ path: ["viewer"], data: { users: [{ bio: "for A" }] } }],
+      );
+
+      expect(diff.result).toEqual({ viewer: { ...user, users: [userB] } });
+      expect(diff.complete).toBe(false);
+      expect(diff.missing?.map((error) => error.path)).toEqual([
+        ["viewer", "users", 0, "bio"],
+      ]);
+    });
+
     // `slot` is an alias of different fields of Cat and Dog (both of type Accessory)
     const accessoryQueries = {
       direct: gql`

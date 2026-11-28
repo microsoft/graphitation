@@ -314,6 +314,10 @@ function spliceList(
       if (object) {
         spliceData(state, object, [...path, index], incoming, receivedObject);
       }
+      if (object !== local && local !== undefined && isObjectValue(local)) {
+        // Another object at the location (e.g. a list replaced by another write): it didn't receive the data
+        state.skipped.push({ chunk: local, data: incoming });
+      }
     } else if (Array.isArray(incoming) && Array.isArray(received)) {
       spliceList(
         state,

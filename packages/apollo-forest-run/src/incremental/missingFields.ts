@@ -23,7 +23,7 @@ import { resolveListItem } from "./placeholders";
  * Fields delivered to other objects (with another identity) than the local objects at their locations are missing
  * in the local objects (unless they have them): reads of the operation are incomplete (e.g. refetch the result).
  * Missing fields are marked down to leaves through local objects and lists (positionally: marking only).
- * Note: list items are resolved by keys (local lists may legitimately differ), so items skipped there are not marked.
+ * Note: delivered fields of an object (e.g. a list item delivered elsewhere in the payload) are not missing.
  */
 export function markSkippedFieldsMissing(state: SpliceState) {
   for (const { chunk, data } of state.skipped) {
