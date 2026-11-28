@@ -1,5 +1,6 @@
 import type {
   FieldName,
+  NodeKey,
   OperationDescriptor,
   VariableValues,
 } from "../descriptor/types";
@@ -497,22 +498,32 @@ function resolveAffectedOptimisticNodes(
     operation.id,
     ...(getCoveringOperationIds(dataLayers, operation) ?? EMPTY_ARRAY),
   ];
-  // Note: last layer is the data layer
-  markOptimisticNodes(inputTree, dataLayers.slice(0, -1), result);
-  const trees: ResultTree[] = [inputTree];
-  for (let i = 0; i < dataLayers.length; i++) {
-    for (const id of operationIds) {
-      const tree = dataLayers[i].trees.get(id);
-      if (tree && !trees.includes(tree)) {
-        markOptimisticNodes(tree, dataLayers.slice(0, i), result);
-        trees.push(tree);
-      }
-    }
-  }
   // Add parent nodes to make sure they are not recycled
   //   (when parents are recycled, nested affected nodes won't be updated properly)
-  for (const tree of trees) {
-    appendParentNodes(tree, result);
+  // Note: last layer is the data layer (of the input tree)
+  const inputNodes = markOptimisticNodes(
+    inputTree,
+    dataLayers.slice(0, -1),
+    result,
+  );
+  for (const nodeKey of previous?.keys() ?? EMPTY_ARRAY) {
+    inputNodes.add(nodeKey);
+  }
+  appendParentNodes(inputTree, result, inputNodes);
+
+  // Trees of a layer are up-to-date with the layer: only nodes of higher layers are stale there
+  for (let i = 1; i < dataLayers.length; i++) {
+    for (const id of operationIds) {
+      const tree = dataLayers[i].trees.get(id);
+      if (tree && tree !== inputTree) {
+        const staleNodes = markOptimisticNodes(
+          tree,
+          dataLayers.slice(0, i),
+          result,
+        );
+        appendParentNodes(tree, result, staleNodes);
+      }
+    }
   }
   return result;
 }
@@ -521,7 +532,8 @@ function markOptimisticNodes(
   tree: ResultTree,
   higherLayers: (OptimisticLayer | DataForest)[],
   dirtyNodes: DirtyNodeMap,
-) {
+): Set<NodeKey> {
+  const marked = new Set<NodeKey>();
   for (const layer of higherLayers) {
     const nodeKeys =
       tree.nodes.size < layer.operationsByNodes.size
@@ -531,28 +543,39 @@ function markOptimisticNodes(
     for (const nodeKey of nodeKeys) {
       if (layer.operationsByNodes.has(nodeKey) && tree.nodes.has(nodeKey)) {
         dirtyNodes.set(nodeKey, EMPTY_SET);
+        marked.add(nodeKey);
       }
     }
   }
+  return marked;
 }
 
-function appendParentNodes(inputTree: ResultTree, dirtyNodes: DirtyNodeMap) {
-  const findParent = createParentLocator(inputTree.dataMap);
-  for (const nodeKey of dirtyNodes.keys()) {
-    const chunks = inputTree.nodes.get(nodeKey);
+/**
+ * Marks fields of parent nodes of the given nodes (in the tree) as dirty, up to the root.
+ *   Parent nodes are appended to the given set, which is iterated, so each node of the tree is visited once.
+ */
+function appendParentNodes(
+  tree: ResultTree,
+  dirtyNodes: DirtyNodeMap,
+  nodeKeys: Set<NodeKey>,
+) {
+  const findParent = createParentLocator(tree.dataMap);
+  for (const nodeKey of nodeKeys) {
+    const chunks = tree.nodes.get(nodeKey);
     for (const chunk of chunks ?? EMPTY_ARRAY) {
       let parentInfo = findParent(chunk);
       while (!isRootRef(parentInfo)) {
         if (isParentObjectRef(parentInfo) && isNodeValue(parentInfo.parent)) {
-          let dirtyFields = dirtyNodes.get(parentInfo.parent.key);
-          if (dirtyFields && dirtyFields.has(parentInfo.field.name)) {
-            break;
-          }
+          const parentKey = parentInfo.parent.key;
+          let dirtyFields = dirtyNodes.get(parentKey);
           if (!dirtyFields) {
             dirtyFields = new Set();
-            dirtyNodes.set(parentInfo.parent.key, dirtyFields);
+            dirtyNodes.set(parentKey, dirtyFields);
           }
           dirtyFields.add(parentInfo.field.name);
+          // Parents of the parent node (at all of its paths) are resolved when it is visited
+          nodeKeys.add(parentKey);
+          break;
         }
         if (
           !isCompositeListValue(parentInfo.parent) &&
