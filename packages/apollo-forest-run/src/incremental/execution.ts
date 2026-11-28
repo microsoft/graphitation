@@ -157,12 +157,14 @@ export function captureIncrementalExecution(
     return;
   }
   if (isSplicedIncrementalResult(execution)) {
+    // Subsequent results update tracking while splicing (see spliceSubsequentResult): after the write, only
+    //   placeholders of delivered data are captured and the transient tree of a non-stored operation is refreshed
     captureDeliveredPlaceholders(execution, indexed, merged);
     if (execution.incremental.transientTree) {
       execution.incremental.transientTree = merged;
     }
   } else {
-    updateIncrementalExecution(
+    startIncrementalExecution(
       store,
       targetForest,
       operation,
@@ -804,10 +806,13 @@ function visitCopy(
 }
 
 /**
- * Starts tracking an incremental execution with its initial result (replaces the previous execution of the operation).
+ * Starts tracking an incremental execution of the operation (in `store.incrementalExecutions`) on its initial result
+ * with pending deferred fragments. Replaces any previous execution of the operation (late results of the previous
+ * execution are ignored: this is how executions are superseded). Clears tracking on complete results, or when nothing
+ * is pending (e.g. no deferred fragments enabled for the operation variables).
  * Placeholders are keyed by response paths in the indexed result (as returned by the server).
  */
-function updateIncrementalExecution(
+function startIncrementalExecution(
   store: Store,
   targetForest: DataForest | OptimisticLayer,
   operation: OperationDescriptor,
