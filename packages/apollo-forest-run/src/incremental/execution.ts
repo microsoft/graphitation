@@ -100,11 +100,13 @@ export function captureIncrementalExecution(
     return;
   }
   if (isSplicedIncrementalResult(execution)) {
+    // Subsequent results update tracking while splicing (see spliceSubsequentResult): after the write, only
+    //   the transient tree of a non-stored operation is refreshed
     if (execution.incremental.transientTree) {
       execution.incremental.transientTree = merged;
     }
   } else {
-    updateIncrementalExecution(
+    startIncrementalExecution(
       env,
       store,
       targetForest,
@@ -133,10 +135,13 @@ export function createDeliveredFieldFilter({
 }
 
 /**
- * Starts tracking an incremental execution with its initial result (replaces the previous execution of the operation).
+ * Starts tracking an incremental execution of the operation (in `store.incrementalExecutions`) on its initial result
+ * with pending deferred fragments. Replaces any previous execution of the operation (late results of the previous
+ * execution are ignored: this is how executions are superseded). Clears tracking on complete results, or when nothing
+ * is pending (e.g. no deferred fragments enabled for the operation variables).
  * Placeholders are captured in the indexed result (as returned by the server: merge policies don't change it).
  */
-function updateIncrementalExecution(
+function startIncrementalExecution(
   env: CacheEnv,
   store: Store,
   targetForest: DataForest | OptimisticLayer,
