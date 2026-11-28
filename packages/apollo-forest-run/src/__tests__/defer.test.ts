@@ -1634,6 +1634,54 @@ describe("@defer: subsequent results", () => {
       },
     );
 
+    it("delivers fields by a key received after the initial result (a locally reordered list)", () => {
+      const query = gql`
+        query {
+          users {
+            name
+            ... @defer(label: "id") {
+              id
+            }
+            ... @defer(label: "bio") {
+              bio
+            }
+          }
+        }
+      `;
+      const alice = { __typename: "User", id: "A", name: "Alice" };
+      const bob = { __typename: "User", id: "B", name: "Bob" };
+      const cache = new TestCache();
+      const execution = execute(cache, query);
+      execution.initial({
+        users: [
+          { __typename: "User", name: "Alice" },
+          { __typename: "User", name: "Bob" },
+        ],
+      });
+      execution.subsequent(
+        [
+          { path: ["users", 0], label: "id", data: { id: "A" } },
+          { path: ["users", 1], label: "id", data: { id: "B" } },
+        ],
+        { hasNext: true },
+      );
+      cache.writeQuery({ query, data: { users: [bob, alice] } });
+
+      execution.subsequent([
+        { path: ["users", 0], label: "bio", data: { bio: "for Alice" } },
+      ]);
+
+      const diff = cache.diff({
+        query,
+        optimistic: false,
+        returnPartialData: true,
+      });
+      expect(diff.result).toEqual({
+        users: [bob, { ...alice, bio: "for Alice" }],
+      });
+      expect(diff.complete).toBe(false);
+    });
+
     // `slot` is an alias of different fields of Cat and Dog (both of type Accessory)
     const accessoryQueries = {
       direct: gql`
