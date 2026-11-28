@@ -901,6 +901,85 @@ describe("@defer: subsequent results", () => {
     expect(cache.execution(query, variables)).toBeUndefined();
   });
 
+  it("captures nested placeholders with variables of the execution (a tree shared by keyVars)", () => {
+    const cache = new TestCache();
+    const query = gql`
+      query ($inner: Boolean!) @cache(keyVars: []) {
+        viewer {
+          id
+          ... @defer(label: "outer") {
+            user {
+              id
+              ... @defer(label: "inner", if: $inner) {
+                bio
+              }
+            }
+          }
+        }
+      }
+    `;
+    cache.writeQuery({
+      query,
+      variables: { inner: false },
+      data: { viewer: { ...user, id: "v", user: null } },
+    });
+    const variables = { inner: true };
+    const execution = execute(cache, query, { variables });
+    execution.initial({ viewer: { ...user, id: "v" } });
+    execution.subsequent(
+      [{ path: ["viewer"], label: "outer", data: { user } }],
+      { hasNext: true },
+    );
+    execution.subsequent([
+      { path: ["viewer", "user"], label: "inner", data: { bio: "new" } },
+    ]);
+
+    const diff = cache.diff({
+      query,
+      variables,
+      optimistic: false,
+      returnPartialData: true,
+    });
+    expect(diff.result).toEqual({
+      viewer: { ...user, id: "v", user: { ...user, bio: "new" } },
+    });
+    expect(diff.complete).toBe(true);
+  });
+
+  it("captures placeholders with variables of the execution when its initial result reuses a shared tree", () => {
+    const cache = new TestCache();
+    const query = gql`
+      query ($inner: Boolean!) @cache(keyVars: []) {
+        viewer {
+          id
+          user {
+            id
+            ... @defer(if: $inner) {
+              bio
+            }
+          }
+        }
+      }
+    `;
+    cache.writeQuery({
+      query,
+      variables: { inner: false },
+      data: { viewer: { ...user, id: "v", user: { ...user, bio: "old" } } },
+    });
+    const variables = { inner: true };
+    const stored = cache.storedTree(query, { inner: false })?.result.data;
+    assert(stored);
+    const execution = execute(cache, query, { variables });
+    execution.initial(stored);
+    execution.subsequent([{ path: ["viewer", "user"], data: { bio: "new" } }]);
+
+    const diff = cache.diff({ query, variables, optimistic: false });
+    expect(diff.result).toEqual({
+      viewer: { ...user, id: "v", user: { ...user, bio: "new" } },
+    });
+    expect(diff.complete).toBe(true);
+  });
+
   it("forgets the execution without next results", () => {
     const cache = new TestCache();
     const execution = execute(cache, messagesQuery);

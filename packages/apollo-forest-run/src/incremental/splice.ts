@@ -16,6 +16,7 @@ import type {
 } from "./types";
 import type {
   NodeKey,
+  OperationDescriptor,
   PossibleSelections,
   ResponsePath,
 } from "../descriptor/types";
@@ -53,6 +54,8 @@ import {
 
 export function spliceIncrementalResults(
   tree: IndexedTree,
+  // The operation of the execution (the stored tree may be shared by operations with other variables, see keyVars)
+  operation: OperationDescriptor,
   incremental: IncrementalExecution,
   execution: SubsequentIncrementalExecutionResult,
   hasMergePolicy: SpliceState["hasMergePolicy"],
@@ -109,7 +112,7 @@ export function spliceIncrementalResults(
       incremental.serverData && getDataAt(incremental.serverData, path);
     if (address && server) {
       capturePlaceholders(
-        { operation: tree.operation, objectKey, incremental },
+        { operation, objectKey, incremental },
         server,
         data,
         getAddressSelections(address),
