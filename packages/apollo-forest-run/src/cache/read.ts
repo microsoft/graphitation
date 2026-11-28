@@ -1,5 +1,6 @@
 import type {
   FieldName,
+  NodeKey,
   OperationDescriptor,
   VariableValues,
 } from "../descriptor/types";
@@ -30,7 +31,11 @@ import {
 } from "../values";
 import { applyReadPolicies } from "./policies";
 import { indexTree } from "../forest/indexTree";
-import { createChunkMatcher, createChunkProvider } from "./draftHelpers";
+import {
+  createChunkMatcher,
+  createChunkProvider,
+  getCoveringOperationIds,
+} from "./draftHelpers";
 import {
   getDiffDescriptor,
   getFragmentNode,
@@ -106,15 +111,18 @@ function readOperation(
   const { optimisticLayers, optimisticReadResults } = store;
 
   const optimistic = activeTransaction?.forceOptimistic ?? options.optimistic;
+  const readsAllLayers = optimistic && optimisticLayers.length > 0;
 
-  // Normally, this is a data forest, but when executed within transaction - could be one of the optimistic layers
-  const forest = getActiveForest(store, activeTransaction);
+  // Normally, this is a data forest, but when executed within transaction - could be one of the optimistic layers.
+  // Reads of all layers share results, also within transactions: they must be computed the same way (not in the layer)
+  const forest = readsAllLayers
+    ? store.dataForest
+    : getActiveForest(store, activeTransaction);
   touchOperation(env, store, operationDescriptor);
 
-  const resultsMap =
-    options.optimistic && optimisticLayers.length
-      ? optimisticReadResults
-      : forest.readResults;
+  const resultsMap = readsAllLayers
+    ? optimisticReadResults
+    : forest.readResults;
 
   let readState = resultsMap.get(operationDescriptor);
 
@@ -356,9 +364,11 @@ function applyTransformations(
   }
 
   // For dirty nodes we should not recycle existing chunks
-  const dirtyNodes =
-    previous?.dirtyNodes ??
-    resolveAffectedOptimisticNodes(inputTree, dataLayers);
+  const dirtyNodes = resolveAffectedOptimisticNodes(
+    inputTree,
+    dataLayers,
+    previous?.dirtyNodes,
+  );
 
   if (!inputTree.incompleteChunks.size && !dirtyNodes.size) {
     // Fast-path: skip optimistic transforms
@@ -463,55 +473,109 @@ function reportFirstMissingField(tree: IndexedTree): MissingFieldError {
   );
 }
 
+/**
+ * Resolves nodes which must not be recycled: nodes with data in optimistic layers, and their parents.
+ *
+ * Chunks are recycled from trees of the operation (and of covering operations) in all layers (see findRecyclableChunk),
+ *   and writes to higher layers do not update trees of lower layers. So affected nodes and their parents are resolved
+ *   in all of those trees (e.g. a node written in a higher layer, nested in a tree which only exists in a lower layer).
+ */
 function resolveAffectedOptimisticNodes(
   inputTree: ResultTree,
   dataLayers: (OptimisticLayer | DataForest)[],
+  previous?: DirtyNodeMap,
 ): DirtyNodeMap {
   if (dataLayers.length <= 1) {
-    return EMPTY_MAP;
+    return previous ?? EMPTY_MAP;
   }
   const result: DirtyNodeMap = new Map();
+  for (const [nodeKey, dirtyFields] of previous ?? EMPTY_MAP) {
+    // Empty set means all fields are dirty: must not be narrowed down by parent fields added below
+    result.set(nodeKey, dirtyFields.size ? new Set(dirtyFields) : EMPTY_SET);
+  }
+  const operation = inputTree.operation;
+  const operationIds = [
+    operation.id,
+    ...(getCoveringOperationIds(dataLayers, operation) ?? EMPTY_ARRAY),
+  ];
+  // Add parent nodes to make sure they are not recycled
+  //   (when parents are recycled, nested affected nodes won't be updated properly)
+  // Note: last layer is the data layer (of the input tree)
+  const inputNodes = markOptimisticNodes(
+    inputTree,
+    dataLayers.slice(0, -1),
+    result,
+  );
+  for (const nodeKey of previous?.keys() ?? EMPTY_ARRAY) {
+    inputNodes.add(nodeKey);
+  }
+  appendParentNodes(inputTree, result, inputNodes);
 
-  for (let i = 0; i < dataLayers.length - 1; i++) {
-    // Note: last layer is the data layer
-    const optimisticLayer = dataLayers[i];
-    const nodeKeys =
-      inputTree.nodes.size < optimisticLayer.operationsByNodes.size
-        ? inputTree.nodes.keys()
-        : optimisticLayer.operationsByNodes.keys();
-
-    for (const nodeKey of nodeKeys) {
-      if (
-        optimisticLayer.operationsByNodes.has(nodeKey) &&
-        inputTree.nodes.has(nodeKey)
-      ) {
-        result.set(nodeKey, EMPTY_SET as Set<FieldName>);
+  // Trees of a layer are up-to-date with the layer: only nodes of higher layers are stale there
+  for (let i = 1; i < dataLayers.length; i++) {
+    for (const id of operationIds) {
+      const tree = dataLayers[i].trees.get(id);
+      if (tree && tree !== inputTree) {
+        const staleNodes = markOptimisticNodes(
+          tree,
+          dataLayers.slice(0, i),
+          result,
+        );
+        appendParentNodes(tree, result, staleNodes);
       }
     }
   }
-  // Add parent nodes to make sure they are not recycled
-  //   (when parents are recycled, nested affected nodes won't be updated properly)
-  appendParentNodes(inputTree, result);
   return result;
 }
 
-function appendParentNodes(inputTree: ResultTree, dirtyNodes: DirtyNodeMap) {
-  const findParent = createParentLocator(inputTree.dataMap);
-  for (const nodeKey of dirtyNodes.keys()) {
-    const chunks = inputTree.nodes.get(nodeKey);
+function markOptimisticNodes(
+  tree: ResultTree,
+  higherLayers: (OptimisticLayer | DataForest)[],
+  dirtyNodes: DirtyNodeMap,
+): Set<NodeKey> {
+  const marked = new Set<NodeKey>();
+  for (const layer of higherLayers) {
+    const nodeKeys =
+      tree.nodes.size < layer.operationsByNodes.size
+        ? tree.nodes.keys()
+        : layer.operationsByNodes.keys();
+
+    for (const nodeKey of nodeKeys) {
+      if (layer.operationsByNodes.has(nodeKey) && tree.nodes.has(nodeKey)) {
+        dirtyNodes.set(nodeKey, EMPTY_SET);
+        marked.add(nodeKey);
+      }
+    }
+  }
+  return marked;
+}
+
+/**
+ * Marks fields of parent nodes of the given nodes (in the tree) as dirty, up to the root.
+ *   Parent nodes are appended to the given set, which is iterated, so each node of the tree is visited once.
+ */
+function appendParentNodes(
+  tree: ResultTree,
+  dirtyNodes: DirtyNodeMap,
+  nodeKeys: Set<NodeKey>,
+) {
+  const findParent = createParentLocator(tree.dataMap);
+  for (const nodeKey of nodeKeys) {
+    const chunks = tree.nodes.get(nodeKey);
     for (const chunk of chunks ?? EMPTY_ARRAY) {
       let parentInfo = findParent(chunk);
       while (!isRootRef(parentInfo)) {
         if (isParentObjectRef(parentInfo) && isNodeValue(parentInfo.parent)) {
-          let dirtyFields = dirtyNodes.get(parentInfo.parent.key);
-          if (dirtyFields && dirtyFields.has(parentInfo.field.name)) {
-            break;
-          }
+          const parentKey = parentInfo.parent.key;
+          let dirtyFields = dirtyNodes.get(parentKey);
           if (!dirtyFields) {
             dirtyFields = new Set();
-            dirtyNodes.set(parentInfo.parent.key, dirtyFields);
+            dirtyNodes.set(parentKey, dirtyFields);
           }
           dirtyFields.add(parentInfo.field.name);
+          // Parents of the parent node (at all of its paths) are resolved when it is visited
+          nodeKeys.add(parentKey);
+          break;
         }
         if (
           !isCompositeListValue(parentInfo.parent) &&
@@ -545,7 +609,7 @@ const isConditionallyEnabled = (
 
 const inspect = JSON.stringify.bind(JSON);
 const EMPTY_ARRAY = Object.freeze([]);
-const EMPTY_SET = new Set();
+const EMPTY_SET = new Set<FieldName>();
 const EMPTY_MAP = new Map();
 EMPTY_SET.add = () => EMPTY_SET;
 EMPTY_MAP.set = () => EMPTY_MAP;
