@@ -167,6 +167,8 @@ export type SpliceState = {
   // Whether a field of the type has a merge policy (delivered values of such fields are incoming values as is)
   hasMergePolicy: (typeName: TypeName, fieldName: FieldName) => boolean;
   objectKey: ObjectKeyFn;
+  // Whether other operations in the forest have the node (may report false positives)
+  isCachedNode: (key: NodeKey) => boolean;
   // Local objects data was not delivered to (another object received it, see markSkippedFieldsMissing)
   skipped: { chunk: ObjectChunk; data: SourceObject }[];
   missingBaseFields: MissingBaseFieldsError[];

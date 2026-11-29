@@ -72,6 +72,7 @@ export function spliceSubsequentResult(
         execution,
         (type, field) => Boolean(mergePolicies.get(type)?.has(field)),
         createObjectKey(env, operation),
+        (key) => Boolean(store.dataForest.operationsByNodes.get(key)?.size),
       )
     : undefined;
   if (execution.hasNext === false) {

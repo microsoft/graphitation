@@ -1821,6 +1821,47 @@ describe("@defer: subsequent results", () => {
       expect(diff.complete).toBe(false);
     });
 
+    it("does not give a delivered key cached by another operation to an unkeyed object at the location", () => {
+      const query = gql`
+        query {
+          users {
+            name
+            ... @defer {
+              id
+              bio
+            }
+          }
+        }
+      `;
+      const featuredQuery = gql`
+        query {
+          featured {
+            id
+            name
+          }
+        }
+      `;
+      const carol = { __typename: "User", name: "Carol" };
+      const featured = { __typename: "User", id: "A", name: "Alice" };
+      const cache = new TestCache();
+      cache.writeQuery({ query: featuredQuery, data: { featured } });
+      const execution = execute(cache, query);
+      execution.initial({ users: [carol] });
+
+      execution.subsequent([
+        { path: ["users", 0], data: { id: "A", bio: "Alice bio" } },
+      ]);
+
+      const diff = cache.diff({
+        query,
+        optimistic: false,
+        returnPartialData: true,
+      });
+      expect(diff.result).toEqual({ users: [carol] });
+      expect(diff.complete).toBe(false);
+      expect(cache.readQuery({ query: featuredQuery })).toEqual({ featured });
+    });
+
     it("delivers a key to the reachable entity rather than an unkeyed object at the location", () => {
       const query = gql`
         query {

@@ -60,6 +60,7 @@ export function spliceIncrementalResults(
   execution: SubsequentIncrementalExecutionResult,
   hasMergePolicy: SpliceState["hasMergePolicy"],
   objectKey: SpliceState["objectKey"],
+  isCachedNode: SpliceState["isCachedNode"],
 ): SplicedIncrementalResult | undefined {
   const results = mergeNestedResults(execution);
   if (!results.length) {
@@ -70,6 +71,7 @@ export function spliceIncrementalResults(
     incremental,
     hasMergePolicy,
     objectKey,
+    isCachedNode,
     copies: new Map(),
     deliveredFields: new Map(),
     missingFields: new Map(),
@@ -354,7 +356,7 @@ function findNodeChunk(
  * - a key is known (received, or delivered now): the object with the key in the stored result (the object
  *   may be elsewhere, e.g. a local write replaced a link or moved a list item), never another entity;
  * - an object receiving its key now: the local object without a key at the location gets the key, unless
- *   an object with the key is in the stored result;
+ *   an object with the key is in the stored result or in the cache (otherwise all readers would see it);
  * - no key: the local object of the same type at the location.
  * Objects not in the stored result are skipped (their deferred fields stay missing, e.g. refetched by reads).
  *
@@ -392,7 +394,8 @@ function resolveReceivedObject(
     key !== receivedKey &&
     localObject?.key === false &&
     isLocalOfType &&
-    !hasNode(tree, key)
+    !hasNode(tree, key) &&
+    !state.isCachedNode(key)
     ? localObject
     : node;
 }
