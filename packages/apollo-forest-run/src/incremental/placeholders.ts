@@ -118,6 +118,9 @@ export function capturePlaceholders(
     };
   } else if (!isAddressed) {
     address = { ...address, types: [...address.types, type] };
+  } else if (type && !address.types[address.types.length - 1]) {
+    // The type was received after the address was captured (e.g. `__typename` of a deferred fragment)
+    address = { ...address, types: [...address.types.slice(0, -1), type] };
   }
   // The key may have been received after placeholders below were captured (e.g. a deferred `id`): positional
   //   addresses (relative to an ancestor) are re-captured by the key
