@@ -1713,6 +1713,40 @@ describe("@defer: subsequent results", () => {
       },
     );
 
+    it("delivers a key to the reachable entity rather than an unkeyed object at the location", () => {
+      const query = gql`
+        query {
+          users {
+            name
+            ... @defer {
+              id
+              bio
+            }
+          }
+        }
+      `;
+      const alice = { __typename: "User", id: "A", name: "Alice" };
+      const carol = { __typename: "User", name: "Carol" };
+      const cache = new TestCache();
+      const execution = execute(cache, query);
+      execution.initial({ users: [{ __typename: "User", name: "Alice" }] });
+      cache.writeQuery({ query, data: { users: [carol, alice] } });
+
+      execution.subsequent([
+        { path: ["users", 0], data: { id: "A", bio: "Alice bio" } },
+      ]);
+
+      const diff = cache.diff({
+        query,
+        optimistic: false,
+        returnPartialData: true,
+      });
+      expect(diff.result).toEqual({
+        users: [carol, { ...alice, bio: "Alice bio" }],
+      });
+      expect(diff.complete).toBe(false);
+    });
+
     it("does not write a delivered key onto another entity at the location (a locally reordered list)", () => {
       const query = gql`
         query {

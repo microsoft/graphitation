@@ -379,13 +379,13 @@ function resolveReceivedObject(
       { ...received, ...incoming },
       selections,
     );
-    if (
-      typeof deliveredKey === "string" &&
-      localObject?.key !== false &&
-      localObject?.key !== deliveredKey
-    ) {
-      // The key is delivered now: data goes by it (never onto another entity at the location)
-      return findNodeChunk(state.tree, deliveredKey, selections);
+    if (typeof deliveredKey === "string" && localObject?.key !== deliveredKey) {
+      // The key is delivered now: data goes by it (never onto another entity at the location),
+      //   an object without a key at the location receives it only when no object has it
+      const node = findNodeChunk(state.tree, deliveredKey, selections);
+      if (node || localObject?.key !== false) {
+        return node;
+      }
     }
     // A known different type rules out a match by location
     const type = received.__typename ?? incoming.__typename;
