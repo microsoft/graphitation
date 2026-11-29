@@ -1713,6 +1713,79 @@ describe("@defer: subsequent results", () => {
       },
     );
 
+    it.each([true, false])(
+      "delivers a nested result by a key delivered in the same payload (in one payload: %s)",
+      (batched) => {
+        const query = gql`
+          query {
+            users {
+              name
+              ... @defer(label: "id") {
+                id
+              }
+              profile {
+                title
+                ... @defer(label: "bio") {
+                  bio
+                }
+              }
+            }
+          }
+        `;
+        const profile = (title: string, fields = {}) => ({
+          __typename: "Profile",
+          title,
+          ...fields,
+        });
+        const alice = {
+          __typename: "User",
+          id: "A",
+          name: "Alice",
+          profile: profile("a"),
+        };
+        const bob = {
+          __typename: "User",
+          id: "B",
+          name: "Bob",
+          profile: profile("b"),
+        };
+        const results = [
+          { path: ["users", 0], label: "id", data: { id: "A" } },
+          {
+            path: ["users", 0, "profile"],
+            label: "bio",
+            data: { bio: "Alice bio" },
+          },
+        ];
+        const cache = new TestCache();
+        const execution = execute(cache, query);
+        execution.initial({
+          users: [{ __typename: "User", name: "Alice", profile: profile("a") }],
+        });
+        cache.writeQuery({ query, data: { users: [bob, alice] } });
+
+        if (batched) {
+          execution.subsequent(results);
+        } else {
+          execution.subsequent([results[0]], { hasNext: true });
+          execution.subsequent([results[1]]);
+        }
+
+        const diff = cache.diff({
+          query,
+          optimistic: false,
+          returnPartialData: true,
+        });
+        expect(diff.result).toEqual({
+          users: [
+            bob,
+            { ...alice, profile: profile("a", { bio: "Alice bio" }) },
+          ],
+        });
+        expect(diff.complete).toBe(false);
+      },
+    );
+
     it("delivers a key to the reachable entity rather than an unkeyed object at the location", () => {
       const query = gql`
         query {

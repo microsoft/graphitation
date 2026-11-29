@@ -80,6 +80,12 @@ export function spliceIncrementalResults(
   const root = tree.dataMap.get(tree.result.data)?.value;
   assert(root && isObjectValue(root));
   for (const { path, data } of results) {
+    // Data received from the server (data is spliced against data received before the payload, `serverData`)
+    incremental.serverData = mergeServerData(
+      incremental.serverData,
+      path,
+      data,
+    );
     const address = incremental.placeholders.get(getPathKey(path));
     if (!address) {
       continue;
@@ -101,25 +107,13 @@ export function spliceIncrementalResults(
     if (local && local !== chunk && !(local.key && local.key === chunk?.key)) {
       state.skipped.push({ chunk: local, data });
     }
-  }
-  markSkippedFieldsMissing(state);
-  // Data received from the server (after splicing: data is spliced against data received before)
-  for (const { path, data } of results) {
-    incremental.serverData = mergeServerData(
-      incremental.serverData,
-      path,
-      data,
-    );
-  }
-  // Placeholders of nested `@defer` within delivered data
-  for (const { path, data } of results) {
-    const address = incremental.placeholders.get(getPathKey(path));
-    const server =
-      incremental.serverData && getDataAt(incremental.serverData, path);
-    if (address && server) {
+    // Placeholders of nested `@defer` within delivered data are captured before the next result
+    //   (results are sorted: e.g. a key delivered to a parent addresses nested results of the payload)
+    const received = getDataAt(incremental.serverData, path);
+    if (received) {
       capturePlaceholders(
         { operation, objectKey, incremental },
-        server,
+        received,
         data,
         getAddressSelections(address),
         path,
@@ -129,6 +123,7 @@ export function spliceIncrementalResults(
       );
     }
   }
+  markSkippedFieldsMissing(state);
   if (!hasDeliveredFields(state) && !state.missingBaseFields.length) {
     // E.g. all delivered objects were skipped or all values were received already: nothing to write
     return undefined;
