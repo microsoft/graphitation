@@ -84,9 +84,15 @@ export function spliceIncrementalResults(
     if (!address) {
       continue;
     }
-    const chunk = resolveAddress(tree, address);
+    const server = serverData && getDataAt(serverData, path);
+    const chunk = resolveReceivedObject(
+      state,
+      resolveAddress(tree, address),
+      server ?? data,
+      data,
+      getAddressSelections(address),
+    );
     if (chunk) {
-      const server = serverData && getDataAt(serverData, path);
       spliceData(state, chunk, path, data, server);
     }
     // Another object at the response path (e.g. a link replaced by another write) didn't receive data.
@@ -350,8 +356,8 @@ function findNodeChunk(
 
 /**
  * The object of the stored result data received from the server is delivered to: by its key (the object
- * may be elsewhere in the stored result, e.g. a local write replaced a link or moved a list item),
- * or (objects without keys) the local object of the same type at the same location.
+ * may be elsewhere in the stored result, e.g. a local write replaced a link or moved a list item; also a key
+ * delivered now), or (objects without keys) the local object of the same type at the same location.
  * Objects not in the stored result are skipped (their deferred fields stay missing, e.g. refetched by reads).
  *
  * Limitation: objects reachable in the result only under a different selection (e.g. another field with other
@@ -369,6 +375,18 @@ function resolveReceivedObject(
     local !== undefined && isObjectValue(local) ? local : undefined;
   const key = state.objectKey(received, selections);
   if (typeof key !== "string") {
+    const deliveredKey = state.objectKey(
+      { ...received, ...incoming },
+      selections,
+    );
+    if (
+      typeof deliveredKey === "string" &&
+      localObject?.key !== false &&
+      localObject?.key !== deliveredKey
+    ) {
+      // The key is delivered now: data goes by it (never onto another entity at the location)
+      return findNodeChunk(state.tree, deliveredKey, selections);
+    }
     // A known different type rules out a match by location
     const type = received.__typename ?? incoming.__typename;
     return localObject && isOfType(localObject, type) ? localObject : undefined;
