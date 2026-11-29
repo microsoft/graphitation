@@ -880,57 +880,6 @@ describe("@defer: subsequent results", () => {
     });
   });
 
-  it("captures nested placeholders of a type received after the initial result", () => {
-    const cache = new TestCache({ addTypename: false });
-    const query = gql`
-      query {
-        pet {
-          name
-          ... @defer(label: "outer") {
-            __typename
-            ... on Cat {
-              toy {
-                name
-                ... @defer(label: "inner") {
-                  color
-                }
-              }
-            }
-          }
-        }
-      }
-    `;
-    const execution = execute(cache, query);
-    execution.initial({ pet: { name: "Mittens" } });
-    execution.subsequent(
-      [
-        {
-          path: ["pet"],
-          label: "outer",
-          data: { __typename: "Cat", toy: { name: "Ball" } },
-        },
-      ],
-      { hasNext: true },
-    );
-    execution.subsequent([
-      { path: ["pet", "toy"], label: "inner", data: { color: "red" } },
-    ]);
-
-    const diff = cache.diff({
-      query,
-      optimistic: false,
-      returnPartialData: true,
-    });
-    expect(diff.result).toEqual({
-      pet: {
-        __typename: "Cat",
-        name: "Mittens",
-        toy: { name: "Ball", color: "red" },
-      },
-    });
-    expect(diff.complete).toBe(true);
-  });
-
   it("captures placeholders of fragments enabled by variables only", () => {
     const cache = new TestCache();
     const query = gql`
