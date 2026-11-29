@@ -1587,9 +1587,7 @@ describe('useQuery Hook', () => {
       expect(onErrorFn).toHaveBeenCalledTimes(0);
     });
 
-    // ForestRun: flaky under CI load (timing)
-
-    it.skip('should start and stop polling in Strict Mode', async () => {
+    it('should start and stop polling in Strict Mode', async () => {
       const query = gql`{ hello }`;
       const mocks = [
         {
@@ -1938,9 +1936,7 @@ describe('useQuery Hook', () => {
       expect(result.current.error).toBe(undefined);
     });
 
-    // ForestRun: flaky under CI load (timing)
-
-    it.skip('should render multiple errors when refetching', async () => {
+    it('should render multiple errors when refetching', async () => {
       const query = gql`{ hello }`;
       const mocks = [
         {
@@ -2058,9 +2054,7 @@ describe('useQuery Hook', () => {
       expect(catchFn.mock.calls[0][0].message).toBe('same error');
     });
 
-    // ForestRun: flaky under CI load (timing)
-
-    it.skip('should render data and errors with refetch', async () => {
+    it('should render data and errors with refetch', async () => {
       const query = gql`{ hello }`;
       const mocks = [
         {
