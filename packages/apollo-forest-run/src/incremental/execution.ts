@@ -67,10 +67,12 @@ export function spliceSubsequentResult(
   const spliced = tree
     ? spliceIncrementalResults(
         tree,
+        operation,
         incremental,
         execution,
         (type, field) => Boolean(mergePolicies.get(type)?.has(field)),
-        createObjectKey(env, tree.operation),
+        createObjectKey(env, operation),
+        (key) => Boolean(store.dataForest.operationsByNodes.get(key)?.size),
       )
     : undefined;
   if (execution.hasNext === false) {
@@ -167,11 +169,11 @@ function startIncrementalExecution(
     transientTree: shouldCache(targetForest, operation) ? undefined : merged,
   };
   const { data } = indexed.result;
-  const selections = indexed.operation.possibleSelections;
+  const selections = operation.possibleSelections;
   capturePlaceholders(
     {
-      operation: indexed.operation,
-      objectKey: createObjectKey(env, indexed.operation),
+      operation,
+      objectKey: createObjectKey(env, operation),
       incremental,
     },
     data,
@@ -182,7 +184,7 @@ function startIncrementalExecution(
       nodeKey: indexed.rootNodeKey,
       nodeSelections: selections,
       pathFromNode: EMPTY_ARRAY,
-      types: [data.__typename || indexed.operation.rootType || false],
+      types: [data.__typename || operation.rootType || false],
     },
     false,
     true,

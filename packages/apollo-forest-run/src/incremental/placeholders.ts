@@ -104,19 +104,24 @@ export function capturePlaceholders(
     return;
   }
   const { operation, incremental, objectKey } = context;
-  if (!isAddressed) {
-    const key = objectKey(data, selections);
-    const type = data.__typename || false;
-    address =
-      typeof key === "string"
-        ? {
-            nodeKey: key,
-            nodeSelections: selections,
-            pathFromNode: EMPTY_ARRAY,
-            types: [type],
-          }
-        : { ...address, types: [...address.types, type] };
+  const key =
+    isAddressed && !address.pathFromNode.length
+      ? undefined
+      : objectKey(data, selections);
+  const type = data.__typename || false;
+  if (typeof key === "string") {
+    address = {
+      nodeKey: key,
+      nodeSelections: selections,
+      pathFromNode: EMPTY_ARRAY,
+      types: [type],
+    };
+  } else if (!isAddressed) {
+    address = { ...address, types: [...address.types, type] };
   }
+  // The key may have been received after placeholders below were captured (e.g. a deferred `id`): positional
+  //   addresses (relative to an ancestor) are re-captured by the key
+  const walked = typeof key === "string" ? data : delivered;
   const { types } = address;
   const selection = resolveSelection(
     operation,
@@ -139,7 +144,7 @@ export function capturePlaceholders(
       capturePlaceholders(
         context,
         data[field.dataKey],
-        delivered[field.dataKey],
+        walked[field.dataKey],
         field.selection,
         [...path, field.dataKey],
         { ...address, pathFromNode: [...address.pathFromNode, field] },

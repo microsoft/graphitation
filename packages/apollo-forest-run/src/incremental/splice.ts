@@ -16,6 +16,7 @@ import type {
 } from "./types";
 import type {
   NodeKey,
+  OperationDescriptor,
   PossibleSelections,
   ResponsePath,
 } from "../descriptor/types";
@@ -53,10 +54,13 @@ import {
 
 export function spliceIncrementalResults(
   tree: IndexedTree,
+  // The operation of the execution (the stored tree may be shared by operations with other variables, see keyVars)
+  operation: OperationDescriptor,
   incremental: IncrementalExecution,
   execution: SubsequentIncrementalExecutionResult,
   hasMergePolicy: SpliceState["hasMergePolicy"],
   objectKey: SpliceState["objectKey"],
+  isCachedNode: SpliceState["isCachedNode"],
 ): SplicedIncrementalResult | undefined {
   const results = mergeNestedResults(execution);
   if (!results.length) {
@@ -67,6 +71,7 @@ export function spliceIncrementalResults(
     incremental,
     hasMergePolicy,
     objectKey,
+    isCachedNode,
     copies: new Map(),
     deliveredFields: new Map(),
     missingFields: new Map(),
@@ -77,13 +82,25 @@ export function spliceIncrementalResults(
   const root = tree.dataMap.get(tree.result.data)?.value;
   assert(root && isObjectValue(root));
   for (const { path, data } of results) {
+    // Data received from the server (data is spliced against data received before the payload, `serverData`)
+    incremental.serverData = mergeServerData(
+      incremental.serverData,
+      path,
+      data,
+    );
     const address = incremental.placeholders.get(getPathKey(path));
     if (!address) {
       continue;
     }
-    const chunk = resolveAddress(tree, address);
+    const server = serverData && getDataAt(serverData, path);
+    const chunk = resolveReceivedObject(
+      state,
+      resolveAddress(tree, address),
+      server ?? data,
+      data,
+      getAddressSelections(address),
+    );
     if (chunk) {
-      const server = serverData && getDataAt(serverData, path);
       spliceData(state, chunk, path, data, server);
     }
     // Another object at the response path (e.g. a link replaced by another write) didn't receive data.
@@ -92,25 +109,13 @@ export function spliceIncrementalResults(
     if (local && local !== chunk && !(local.key && local.key === chunk?.key)) {
       state.skipped.push({ chunk: local, data });
     }
-  }
-  markSkippedFieldsMissing(state);
-  // Data received from the server (after splicing: data is spliced against data received before)
-  for (const { path, data } of results) {
-    incremental.serverData = mergeServerData(
-      incremental.serverData,
-      path,
-      data,
-    );
-  }
-  // Placeholders of nested `@defer` within delivered data
-  for (const { path, data } of results) {
-    const address = incremental.placeholders.get(getPathKey(path));
-    const server =
-      incremental.serverData && getDataAt(incremental.serverData, path);
-    if (address && server) {
+    // Placeholders of nested `@defer` within delivered data are captured before the next result
+    //   (results are sorted: e.g. a key delivered to a parent addresses nested results of the payload)
+    const received = getDataAt(incremental.serverData, path);
+    if (received) {
       capturePlaceholders(
-        { operation: tree.operation, objectKey, incremental },
-        server,
+        { operation, objectKey, incremental },
+        received,
         data,
         getAddressSelections(address),
         path,
@@ -120,6 +125,7 @@ export function spliceIncrementalResults(
       );
     }
   }
+  markSkippedFieldsMissing(state);
   if (!hasDeliveredFields(state) && !state.missingBaseFields.length) {
     // E.g. all delivered objects were skipped or all values were received already: nothing to write
     return undefined;
@@ -311,6 +317,10 @@ function spliceList(
       if (object) {
         spliceData(state, object, [...path, index], incoming, receivedObject);
       }
+      if (object !== local && local !== undefined && isObjectValue(local)) {
+        // Another object at the location (e.g. a list replaced by another write): it didn't receive the data
+        state.skipped.push({ chunk: local, data: incoming });
+      }
     } else if (Array.isArray(incoming) && Array.isArray(received)) {
       spliceList(
         state,
@@ -342,9 +352,12 @@ function findNodeChunk(
 }
 
 /**
- * The object of the stored result data received from the server is delivered to: by its key (the object
- * may be elsewhere in the stored result, e.g. a local write replaced a link or moved a list item),
- * or (objects without keys) the local object of the same type at the same location.
+ * The object of the stored result data received from the server is delivered to (identity, then location):
+ * - a key is known (received, or delivered now): the object with the key in the stored result (the object
+ *   may be elsewhere, e.g. a local write replaced a link or moved a list item), never another entity;
+ * - an object receiving its key now: the local object without a key at the location gets the key, unless
+ *   an object with the key is in the stored result or in the cache (otherwise all readers would see it);
+ * - no key: the local object of the same type at the location.
  * Objects not in the stored result are skipped (their deferred fields stay missing, e.g. refetched by reads).
  *
  * Limitation: objects reachable in the result only under a different selection (e.g. another field with other
@@ -358,17 +371,43 @@ function resolveReceivedObject(
   incoming: SourceObject,
   selections: PossibleSelections,
 ): ObjectChunk | undefined {
+  const { tree, objectKey } = state;
   const localObject =
     local !== undefined && isObjectValue(local) ? local : undefined;
-  const key = state.objectKey(received, selections);
+  // A known different type rules out a match by location
+  const isLocalOfType =
+    localObject !== undefined &&
+    isOfType(localObject, received.__typename ?? incoming.__typename);
+  const receivedKey = objectKey(received, selections);
+  const key =
+    typeof receivedKey === "string"
+      ? receivedKey
+      : objectKey({ ...received, ...incoming }, selections);
   if (typeof key !== "string") {
-    // A known different type rules out a match by location
-    const type = received.__typename ?? incoming.__typename;
-    return localObject && isOfType(localObject, type) ? localObject : undefined;
+    return isLocalOfType ? localObject : undefined;
   }
-  return localObject?.key === key
+  if (localObject?.key === key) {
+    return localObject;
+  }
+  const node = findNodeChunk(tree, key, selections);
+  return !node &&
+    key !== receivedKey &&
+    localObject?.key === false &&
+    isLocalOfType &&
+    !hasNode(tree, key) &&
+    !state.isCachedNode(key)
     ? localObject
-    : findNodeChunk(state.tree, key, selections);
+    : node;
+}
+
+// Whether the node is a part of the stored result (with any selection)
+function hasNode(tree: IndexedTree, key: NodeKey): boolean {
+  for (const chunk of tree.nodes.get(key) ?? EMPTY_ARRAY) {
+    if (isReachable(tree.dataMap, chunk)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // Whether the delivered object is the local object (never splice fields of an object into another identity)

@@ -901,6 +901,85 @@ describe("@defer: subsequent results", () => {
     expect(cache.execution(query, variables)).toBeUndefined();
   });
 
+  it("captures nested placeholders with variables of the execution (a tree shared by keyVars)", () => {
+    const cache = new TestCache();
+    const query = gql`
+      query ($inner: Boolean!) @cache(keyVars: []) {
+        viewer {
+          id
+          ... @defer(label: "outer") {
+            user {
+              id
+              ... @defer(label: "inner", if: $inner) {
+                bio
+              }
+            }
+          }
+        }
+      }
+    `;
+    cache.writeQuery({
+      query,
+      variables: { inner: false },
+      data: { viewer: { ...user, id: "v", user: null } },
+    });
+    const variables = { inner: true };
+    const execution = execute(cache, query, { variables });
+    execution.initial({ viewer: { ...user, id: "v" } });
+    execution.subsequent(
+      [{ path: ["viewer"], label: "outer", data: { user } }],
+      { hasNext: true },
+    );
+    execution.subsequent([
+      { path: ["viewer", "user"], label: "inner", data: { bio: "new" } },
+    ]);
+
+    const diff = cache.diff({
+      query,
+      variables,
+      optimistic: false,
+      returnPartialData: true,
+    });
+    expect(diff.result).toEqual({
+      viewer: { ...user, id: "v", user: { ...user, bio: "new" } },
+    });
+    expect(diff.complete).toBe(true);
+  });
+
+  it("captures placeholders with variables of the execution when its initial result reuses a shared tree", () => {
+    const cache = new TestCache();
+    const query = gql`
+      query ($inner: Boolean!) @cache(keyVars: []) {
+        viewer {
+          id
+          user {
+            id
+            ... @defer(if: $inner) {
+              bio
+            }
+          }
+        }
+      }
+    `;
+    cache.writeQuery({
+      query,
+      variables: { inner: false },
+      data: { viewer: { ...user, id: "v", user: { ...user, bio: "old" } } },
+    });
+    const variables = { inner: true };
+    const stored = cache.storedTree(query, { inner: false })?.result.data;
+    assert(stored);
+    const execution = execute(cache, query, { variables });
+    execution.initial(stored);
+    execution.subsequent([{ path: ["viewer", "user"], data: { bio: "new" } }]);
+
+    const diff = cache.diff({ query, variables, optimistic: false });
+    expect(diff.result).toEqual({
+      viewer: { ...user, id: "v", user: { ...user, bio: "new" } },
+    });
+    expect(diff.complete).toBe(true);
+  });
+
   it("forgets the execution without next results", () => {
     const cache = new TestCache();
     const execution = execute(cache, messagesQuery);
@@ -1633,6 +1712,314 @@ describe("@defer: subsequent results", () => {
         });
       },
     );
+
+    it.each([true, false])(
+      "delivers a nested result by a key delivered in the same payload (in one payload: %s)",
+      (batched) => {
+        const query = gql`
+          query {
+            users {
+              name
+              ... @defer(label: "id") {
+                id
+              }
+              profile {
+                title
+                ... @defer(label: "bio") {
+                  bio
+                }
+              }
+            }
+          }
+        `;
+        const profile = (title: string, fields = {}) => ({
+          __typename: "Profile",
+          title,
+          ...fields,
+        });
+        const alice = {
+          __typename: "User",
+          id: "A",
+          name: "Alice",
+          profile: profile("a"),
+        };
+        const bob = {
+          __typename: "User",
+          id: "B",
+          name: "Bob",
+          profile: profile("b"),
+        };
+        const results = [
+          { path: ["users", 0], label: "id", data: { id: "A" } },
+          {
+            path: ["users", 0, "profile"],
+            label: "bio",
+            data: { bio: "Alice bio" },
+          },
+        ];
+        const cache = new TestCache();
+        const execution = execute(cache, query);
+        execution.initial({
+          users: [{ __typename: "User", name: "Alice", profile: profile("a") }],
+        });
+        cache.writeQuery({ query, data: { users: [bob, alice] } });
+
+        if (batched) {
+          execution.subsequent(results);
+        } else {
+          execution.subsequent([results[0]], { hasNext: true });
+          execution.subsequent([results[1]]);
+        }
+
+        const diff = cache.diff({
+          query,
+          optimistic: false,
+          returnPartialData: true,
+        });
+        expect(diff.result).toEqual({
+          users: [
+            bob,
+            { ...alice, profile: profile("a", { bio: "Alice bio" }) },
+          ],
+        });
+        expect(diff.complete).toBe(false);
+      },
+    );
+
+    it("does not give a delivered key known under another selection to an unkeyed object at the location", () => {
+      const query = gql`
+        query {
+          users {
+            name
+            ... @defer {
+              id
+              bio
+            }
+          }
+          featured {
+            id
+            displayName: name
+          }
+        }
+      `;
+      const carol = { __typename: "User", name: "Carol" };
+      const featured = { __typename: "User", id: "A", displayName: "Alice" };
+      const cache = new TestCache();
+      const execution = execute(cache, query);
+      execution.initial({ users: [carol], featured });
+
+      execution.subsequent([
+        { path: ["users", 0], data: { id: "A", bio: "Alice bio" } },
+      ]);
+
+      const diff = cache.diff({
+        query,
+        optimistic: false,
+        returnPartialData: true,
+      });
+      expect(diff.result).toEqual({ users: [carol], featured });
+      expect(diff.complete).toBe(false);
+    });
+
+    it("does not give a delivered key cached by another operation to an unkeyed object at the location", () => {
+      const query = gql`
+        query {
+          users {
+            name
+            ... @defer {
+              id
+              bio
+            }
+          }
+        }
+      `;
+      const featuredQuery = gql`
+        query {
+          featured {
+            id
+            name
+          }
+        }
+      `;
+      const carol = { __typename: "User", name: "Carol" };
+      const featured = { __typename: "User", id: "A", name: "Alice" };
+      const cache = new TestCache();
+      cache.writeQuery({ query: featuredQuery, data: { featured } });
+      const execution = execute(cache, query);
+      execution.initial({ users: [carol] });
+
+      execution.subsequent([
+        { path: ["users", 0], data: { id: "A", bio: "Alice bio" } },
+      ]);
+
+      const diff = cache.diff({
+        query,
+        optimistic: false,
+        returnPartialData: true,
+      });
+      expect(diff.result).toEqual({ users: [carol] });
+      expect(diff.complete).toBe(false);
+      expect(cache.readQuery({ query: featuredQuery })).toEqual({ featured });
+    });
+
+    it("delivers a key to the reachable entity rather than an unkeyed object at the location", () => {
+      const query = gql`
+        query {
+          users {
+            name
+            ... @defer {
+              id
+              bio
+            }
+          }
+        }
+      `;
+      const alice = { __typename: "User", id: "A", name: "Alice" };
+      const carol = { __typename: "User", name: "Carol" };
+      const cache = new TestCache();
+      const execution = execute(cache, query);
+      execution.initial({ users: [{ __typename: "User", name: "Alice" }] });
+      cache.writeQuery({ query, data: { users: [carol, alice] } });
+
+      execution.subsequent([
+        { path: ["users", 0], data: { id: "A", bio: "Alice bio" } },
+      ]);
+
+      const diff = cache.diff({
+        query,
+        optimistic: false,
+        returnPartialData: true,
+      });
+      expect(diff.result).toEqual({
+        users: [carol, { ...alice, bio: "Alice bio" }],
+      });
+      expect(diff.complete).toBe(false);
+    });
+
+    it("does not write a delivered key onto another entity at the location (a locally reordered list)", () => {
+      const query = gql`
+        query {
+          users {
+            name
+            ... @defer {
+              id
+              bio
+            }
+          }
+        }
+      `;
+      const alice = { __typename: "User", id: "A", name: "Alice" };
+      const bob = { __typename: "User", id: "B", name: "Bob" };
+      const cache = new TestCache();
+      const execution = execute(cache, query);
+      execution.initial({
+        users: [
+          { __typename: "User", name: "Alice" },
+          { __typename: "User", name: "Bob" },
+        ],
+      });
+      cache.writeQuery({ query, data: { users: [bob, alice] } });
+
+      execution.subsequent([
+        { path: ["users", 0], data: { id: "A", bio: "Alice bio" } },
+      ]);
+
+      const diff = cache.diff({
+        query,
+        optimistic: false,
+        returnPartialData: true,
+      });
+      expect(diff.result).toEqual({
+        users: [bob, { ...alice, bio: "Alice bio" }],
+      });
+      expect(diff.complete).toBe(false);
+    });
+
+    it("delivers fields by a key received after the initial result (a locally reordered list)", () => {
+      const query = gql`
+        query {
+          users {
+            name
+            ... @defer(label: "id") {
+              id
+            }
+            ... @defer(label: "bio") {
+              bio
+            }
+          }
+        }
+      `;
+      const alice = { __typename: "User", id: "A", name: "Alice" };
+      const bob = { __typename: "User", id: "B", name: "Bob" };
+      const cache = new TestCache();
+      const execution = execute(cache, query);
+      execution.initial({
+        users: [
+          { __typename: "User", name: "Alice" },
+          { __typename: "User", name: "Bob" },
+        ],
+      });
+      execution.subsequent(
+        [
+          { path: ["users", 0], label: "id", data: { id: "A" } },
+          { path: ["users", 1], label: "id", data: { id: "B" } },
+        ],
+        { hasNext: true },
+      );
+      cache.writeQuery({ query, data: { users: [bob, alice] } });
+
+      execution.subsequent([
+        { path: ["users", 0], label: "bio", data: { bio: "for Alice" } },
+      ]);
+
+      const diff = cache.diff({
+        query,
+        optimistic: false,
+        returnPartialData: true,
+      });
+      expect(diff.result).toEqual({
+        users: [bob, { ...alice, bio: "for Alice" }],
+      });
+      expect(diff.complete).toBe(false);
+    });
+
+    it("reports missing fields of a replaced list item when a parent patch delivers to the original item", () => {
+      const query = gql`
+        query {
+          viewer {
+            id
+            users {
+              id
+              name
+            }
+            ... @defer {
+              users {
+                bio
+              }
+            }
+          }
+        }
+      `;
+      const userB = { __typename: "User", id: "B", name: "B" };
+      const { diff } = deliver(
+        query,
+        {
+          viewer: {
+            ...user,
+            users: [{ __typename: "User", id: "A", name: "A" }],
+          },
+        },
+        // A write of the same operation (without deferred fields)
+        { query, data: { viewer: { ...user, users: [userB] } } },
+        [{ path: ["viewer"], data: { users: [{ bio: "for A" }] } }],
+      );
+
+      expect(diff.result).toEqual({ viewer: { ...user, users: [userB] } });
+      expect(diff.complete).toBe(false);
+      expect(diff.missing?.map((error) => error.path)).toEqual([
+        ["viewer", "users", 0, "bio"],
+      ]);
+    });
 
     // `slot` is an alias of different fields of Cat and Dog (both of type Accessory)
     const accessoryQueries = {
