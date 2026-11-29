@@ -350,9 +350,12 @@ function findNodeChunk(
 }
 
 /**
- * The object of the stored result data received from the server is delivered to: by its key (the object
- * may be elsewhere in the stored result, e.g. a local write replaced a link or moved a list item; also a key
- * delivered now), or (objects without keys) the local object of the same type at the same location.
+ * The object of the stored result data received from the server is delivered to (identity, then location):
+ * - a key is known (received, or delivered now): the object with the key in the stored result (the object
+ *   may be elsewhere, e.g. a local write replaced a link or moved a list item), never another entity;
+ * - an object receiving its key now: the local object without a key at the location gets the key, unless
+ *   an object with the key is in the stored result;
+ * - no key: the local object of the same type at the location.
  * Objects not in the stored result are skipped (their deferred fields stay missing, e.g. refetched by reads).
  *
  * Limitation: objects reachable in the result only under a different selection (e.g. another field with other
@@ -366,29 +369,42 @@ function resolveReceivedObject(
   incoming: SourceObject,
   selections: PossibleSelections,
 ): ObjectChunk | undefined {
+  const { tree, objectKey } = state;
   const localObject =
     local !== undefined && isObjectValue(local) ? local : undefined;
-  const key = state.objectKey(received, selections);
+  // A known different type rules out a match by location
+  const isLocalOfType =
+    localObject !== undefined &&
+    isOfType(localObject, received.__typename ?? incoming.__typename);
+  const receivedKey = objectKey(received, selections);
+  const key =
+    typeof receivedKey === "string"
+      ? receivedKey
+      : objectKey({ ...received, ...incoming }, selections);
   if (typeof key !== "string") {
-    const deliveredKey = state.objectKey(
-      { ...received, ...incoming },
-      selections,
-    );
-    if (typeof deliveredKey === "string" && localObject?.key !== deliveredKey) {
-      // The key is delivered now: data goes by it (never onto another entity at the location),
-      //   an object without a key at the location receives it only when no object has it
-      const node = findNodeChunk(state.tree, deliveredKey, selections);
-      if (node || localObject?.key !== false) {
-        return node;
-      }
-    }
-    // A known different type rules out a match by location
-    const type = received.__typename ?? incoming.__typename;
-    return localObject && isOfType(localObject, type) ? localObject : undefined;
+    return isLocalOfType ? localObject : undefined;
   }
-  return localObject?.key === key
+  if (localObject?.key === key) {
+    return localObject;
+  }
+  const node = findNodeChunk(tree, key, selections);
+  return !node &&
+    key !== receivedKey &&
+    localObject?.key === false &&
+    isLocalOfType &&
+    !hasNode(tree, key)
     ? localObject
-    : findNodeChunk(state.tree, key, selections);
+    : node;
+}
+
+// Whether the node is a part of the stored result (with any selection)
+function hasNode(tree: IndexedTree, key: NodeKey): boolean {
+  for (const chunk of tree.nodes.get(key) ?? EMPTY_ARRAY) {
+    if (isReachable(tree.dataMap, chunk)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // Whether the delivered object is the local object (never splice fields of an object into another identity)

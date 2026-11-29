@@ -1786,6 +1786,41 @@ describe("@defer: subsequent results", () => {
       },
     );
 
+    it("does not give a delivered key known under another selection to an unkeyed object at the location", () => {
+      const query = gql`
+        query {
+          users {
+            name
+            ... @defer {
+              id
+              bio
+            }
+          }
+          featured {
+            id
+            displayName: name
+          }
+        }
+      `;
+      const carol = { __typename: "User", name: "Carol" };
+      const featured = { __typename: "User", id: "A", displayName: "Alice" };
+      const cache = new TestCache();
+      const execution = execute(cache, query);
+      execution.initial({ users: [carol], featured });
+
+      execution.subsequent([
+        { path: ["users", 0], data: { id: "A", bio: "Alice bio" } },
+      ]);
+
+      const diff = cache.diff({
+        query,
+        optimistic: false,
+        returnPartialData: true,
+      });
+      expect(diff.result).toEqual({ users: [carol], featured });
+      expect(diff.complete).toBe(false);
+    });
+
     it("delivers a key to the reachable entity rather than an unkeyed object at the location", () => {
       const query = gql`
         query {
