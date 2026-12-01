@@ -58,13 +58,18 @@ const nodeDiffState = {
   errors: [],
 };
 
+/**
+ * `base` (optional): the state of the model to diff against first (by default its tree in the forest), e.g. a tree
+ *   which is not in the forest. Other trees are only compared for nodes which differ from it.
+ */
 export function diffTree(
   forest: IndexedForest,
   model: IndexedTree,
   env: DiffEnv,
+  base?: IndexedTree,
 ): GraphDifference {
   const context: Context = { env, forest: forest };
-  const currentTreeState = forest.trees.get(model.operation.id);
+  const currentTreeState = base ?? forest.trees.get(model.operation.id);
   return diffNodesImpl(context, forest, model.nodes, env, currentTreeState);
 }
 
