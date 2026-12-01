@@ -2,6 +2,19 @@
 
 This package generates Typescript definitions based on GraphQL Schema Definition Language.
 
+## Resolver types
+
+Generated resolver field maps (`Query.Resolvers`, `User.Resolvers`, etc.) and
+the optional default-exported `ResolversMap` are closed object type aliases.
+They can be passed directly to Supermassive without `ResolverFields` wrappers.
+Field names, argument and context types, return types, readonly properties, and
+the `mandatoryResolverTypes` behavior are preserved, including through legacy
+resolver aliases.
+
+Unlike the previous interfaces, these type aliases do not support declaration
+merging. Update the schema or compose resolver types with intersections instead.
+This includes interface and union resolver maps; model interfaces are unchanged.
+
 ## Schema type map
 
 With `legacyCompat: true` and `generateTypeMap: true`, the generated
@@ -77,11 +90,12 @@ export interface GenerateTSOptions {
    * @see createResolversMap in packages/ts-codegen/src/resolvers.ts
    *
    * @example
-   * export default interface ResolversMap {
+   * type ResolversMap = {
    *    readonly User?: User.Resolvers;
    *    readonly Post?: Post.Resolvers;
    *    readonly Query?: Query.Resolvers;
-   *   }
+   * };
+   * export default ResolversMap;
    * */
   generateResolverMap?: boolean;
 }

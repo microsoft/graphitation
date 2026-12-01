@@ -1,0 +1,7 @@
+{
+  "type": "major",
+  "comment": "Generate resolver maps as closed type aliases for Supermassive compatibility without per-resolver wrappers. Generated resolver declarations no longer support interface declaration merging.",
+  "packageName": "@graphitation/ts-codegen",
+  "email": "jakubvejr@microsoft.com_msteamsmdb",
+  "dependentChangeType": "patch"
+}

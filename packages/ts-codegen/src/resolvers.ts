@@ -274,23 +274,24 @@ function createObjectTypeResolvers(
   const members: string[] = type.fields.map((field) =>
     createResolverField(context, type, field),
   );
-  const resolversObject = emit.createInterfaceDeclaration(
+  const resolversObject = emit.createTypeAliasDeclaration(
     [emit.createModifier("ExportKeyword")],
     "Resolvers",
     undefined,
-    undefined,
-    type.fields.map((field) =>
-      emit.createPropertySignature(
-        [emit.createModifier("ReadonlyKeyword")],
-        field.name,
-        mandatoryResolverTypes && type.isExtension
-          ? undefined
-          : emit.createToken("QuestionToken"),
-        type.name === "Subscription"
-          ? emit.createTypeReferenceNode(toValidFieldName(field.name), [
-              emit.createTypeReferenceNode("any", undefined),
-            ])
-          : emit.createTypeReferenceNode(toValidFieldName(field.name)),
+    emit.createTypeLiteralNode(
+      type.fields.map((field) =>
+        emit.createPropertySignature(
+          [emit.createModifier("ReadonlyKeyword")],
+          field.name,
+          mandatoryResolverTypes && type.isExtension
+            ? undefined
+            : emit.createToken("QuestionToken"),
+          type.name === "Subscription"
+            ? emit.createTypeReferenceNode(toValidFieldName(field.name), [
+                emit.createTypeReferenceNode("any", undefined),
+              ])
+            : emit.createTypeReferenceNode(toValidFieldName(field.name)),
+        ),
       ),
     ),
   );
@@ -396,12 +397,11 @@ function createUnionTypeResolvers(
   context: TsCodegenContext,
   type: UnionType,
 ): string {
-  const resolversObject = emit.createInterfaceDeclaration(
+  const resolversObject = emit.createTypeAliasDeclaration(
     [emit.createModifier("ExportKeyword")],
     "Resolvers",
     undefined,
-    undefined,
-    [
+    emit.createTypeLiteralNode([
       emit.createPropertySignature(
         [emit.createModifier("ReadonlyKeyword")],
         "__resolveType",
@@ -409,7 +409,7 @@ function createUnionTypeResolvers(
 
         emit.createTypeReferenceNode("__resolveType"),
       ),
-    ],
+    ]),
   );
 
   const contextRootType = context.getContextMap()[type.name];
@@ -448,12 +448,11 @@ function createInterfaceTypeResolvers(
   const contextTypes = context.getContextTypes(contextRootType);
   context.setResolverTypeMapItem(type.name, null);
 
-  const resolversObject = emit.createInterfaceDeclaration(
+  const resolversObject = emit.createTypeAliasDeclaration(
     [emit.createModifier("ExportKeyword")],
     "Resolvers",
     undefined,
-    undefined,
-    [
+    emit.createTypeLiteralNode([
       emit.createPropertySignature(
         [emit.createModifier("ReadonlyKeyword")],
         "__resolveType",
@@ -461,7 +460,7 @@ function createInterfaceTypeResolvers(
 
         emit.createTypeReferenceNode("__resolveType"),
       ),
-    ],
+    ]),
   );
   return emit.createModuleDeclaration(
     [
@@ -489,31 +488,32 @@ function createResolversMap(
   types: ResolverType[],
   mandatoryResolverTypes: boolean,
 ): string {
-  return emit.createInterfaceDeclaration(
-    [
-      emit.createModifier("ExportKeyword"),
-      emit.createModifier("DefaultKeyword"),
-    ],
-    "ResolversMap",
-    undefined,
-    undefined,
-    types.map((type) => {
-      const isExtension = type.kind === "OBJECT" && type.isExtension;
-      return emit.createPropertySignature(
-        [emit.createModifier("ReadonlyKeyword")],
-        type.name,
-        mandatoryResolverTypes && isExtension
-          ? undefined
-          : emit.createToken("QuestionToken"),
-        emit.createTypeReferenceNode(
-          emit.createQualifiedName(
-            emit.createIdentifier(type.name),
-            "Resolvers",
-          ),
-        ),
-      );
-    }),
-  );
+  return [
+    emit.createTypeAliasDeclaration(
+      [],
+      "ResolversMap",
+      undefined,
+      emit.createTypeLiteralNode(
+        types.map((type) => {
+          const isExtension = type.kind === "OBJECT" && type.isExtension;
+          return emit.createPropertySignature(
+            [emit.createModifier("ReadonlyKeyword")],
+            type.name,
+            mandatoryResolverTypes && isExtension
+              ? undefined
+              : emit.createToken("QuestionToken"),
+            emit.createTypeReferenceNode(
+              emit.createQualifiedName(
+                emit.createIdentifier(type.name),
+                "Resolvers",
+              ),
+            ),
+          );
+        }),
+      ),
+    ),
+    "export default ResolversMap;",
+  ].join("\n");
 }
 
 function toValidFieldName(fieldName: string): string {

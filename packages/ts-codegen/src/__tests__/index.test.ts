@@ -1,7 +1,9 @@
 import { parse } from "graphql";
+import path from "path";
 import { blankGraphQLTag as graphql } from "../utilities";
 import { generateTS } from "..";
 import type { GenerateTSOptions } from "../codegen";
+import { expectCompiles } from "./utils/expectCompiles";
 
 describe(generateTS, () => {
   describe("Tests basic syntax GraphQL syntax", () => {
@@ -80,19 +82,19 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace Post {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.Post, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Message {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.Message, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
                 readonly name?: name;
                 readonly messagesWithAnswersNonRequired?: messagesWithAnswersNonRequired;
@@ -106,7 +108,7 @@ describe(generateTS, () => {
                 readonly postRequired?: postRequired;
                 readonly avatar?: avatar;
                 readonly avatarRequired?: avatarRequired;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type name = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
             export type messagesWithAnswersNonRequired = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<IterableOrAsyncIterable<Models.Message | null | undefined> | null | undefined> | null | undefined>;
@@ -122,14 +124,14 @@ describe(generateTS, () => {
             export type avatarRequired = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<NSMsteamsPackagesTestModels.Avatar>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly requiredUsers?: requiredUsers;
                 readonly optionalUsers?: optionalUsers;
                 readonly optionalUser?: optionalUser;
                 readonly requiredUser?: requiredUser;
                 readonly requiredPost?: requiredPost;
                 readonly optionalPost?: optionalPost;
-            }
+            };
             export type requiredUsers = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.User>>;
             export type optionalUsers = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.User | null | undefined> | null | undefined>;
             export type optionalUser = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -167,15 +169,15 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Subscription {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userUpdated?: userUpdated<any>;
-            }
+            };
             export type userUpdated<SubscribeResult = never> = {
                 subscribe: (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<AsyncIterable<{
                     userUpdated: Models.User;
@@ -203,15 +205,15 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Subscription {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userUpdated?: userUpdated<any>;
-            }
+            };
             export type userUpdated<SubscribeResult = never> = {
                 subscribe: (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<AsyncIterable<{
                     userUpdated: Models.User;
@@ -251,15 +253,15 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly users?: users;
-            }
+            };
             export type users = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.User>>;
         }
         "
@@ -317,36 +319,36 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace Node {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly __resolveType?: __resolveType;
-            }
+            };
             export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
         }
         export declare namespace Persona {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly __resolveType?: __resolveType;
-            }
+            };
             export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
         }
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly __resolveType?: __resolveType;
-            }
+            };
             export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
         }
         export declare namespace Admin {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
                 readonly rank?: rank;
-            }
+            };
             export type id = (model: Models.Admin, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type rank = (model: Models.Admin, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<number>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly users?: users;
                 readonly admins?: admins;
-            }
+            };
             export type users = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.User | null | undefined> | null | undefined>;
             export type admins = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.Admin | null | undefined> | null | undefined>;
         }
@@ -418,23 +420,23 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace Node {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly __resolveType?: __resolveType;
-            }
+            };
             export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
         }
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
                 readonly name?: name;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type name = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly users?: users;
-            }
+            };
             export type users = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.User | null | undefined> | null | undefined>;
         }
         "
@@ -473,16 +475,16 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace Node {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly __resolveType?: __resolveType;
-            }
+            };
             export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
         }
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
                 readonly name?: name;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type name = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
@@ -524,15 +526,15 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userById?: userById;
-            }
+            };
             export type userById = (model: unknown, args: {
                 readonly params?: Models.UserParamsInput | null;
             }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -590,15 +592,15 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userById?: userById;
-            }
+            };
             export type userById = (model: unknown, args: {
                 readonly params?: Models.UserParamsInput | null;
             }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -650,15 +652,15 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userById?: userById;
-            }
+            };
             export type userById = (model: unknown, args: {
                 readonly params?: Models.UserParamsInput | null;
             }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -710,17 +712,17 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
                 readonly availability?: availability;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type availability = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.PresenceAvailability>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userById?: userById;
-            }
+            };
             export type userById = (model: unknown, args: {
                 readonly id: string;
             }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -775,34 +777,34 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace Customer {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.Customer, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Admin {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.Admin, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Node {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly __resolveType?: __resolveType;
-            }
+            };
             export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
         }
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly __resolveType?: __resolveType;
-            }
+            };
             export type __resolveType = (parent: Models.Customer | Models.Admin, context: unknown, info: ResolveInfo) => PromiseOrValue<"Customer" | "Admin" | null>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userById?: userById;
                 readonly node?: node;
-            }
+            };
             export type userById = (model: unknown, args: {
                 readonly id: string;
             }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -843,15 +845,15 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userById?: userById;
-            }
+            };
             export type userById = (model: unknown, args: {
                 readonly id: string;
             }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -899,21 +901,21 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly allTodos?: allTodos;
-            }
+            };
             export type allTodos = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.Todo>>;
         }
         export declare namespace Mutation {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly createTodo?: createTodo;
-            }
+            };
             export type createTodo = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.Todo>;
         }
         export declare namespace Subscription {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly emitTodos?: emitTodos<any>;
-            }
+            };
             export type emitTodos<SubscribeResult = never> = {
                 subscribe: (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<AsyncIterable<{
                     emitTodos: Models.Todo | null | undefined;
@@ -924,10 +926,10 @@ describe(generateTS, () => {
             };
         }
         export declare namespace Todo {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
                 readonly name?: name;
-            }
+            };
             export type id = (model: Models.Todo, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type name = (model: Models.Todo, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
         }
@@ -967,17 +969,17 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
                 readonly avatar?: avatar;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type avatar = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<NSMsteamsPackagesTestModels.Avatar>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userById?: userById;
-            }
+            };
             export type userById = (model: unknown, args: {
                 readonly id: string;
             }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -1024,21 +1026,21 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace Person {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly __resolveType?: __resolveType;
-          }
+          };
           export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
       }
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
-          }
+          };
           export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly userById?: userById;
-          }
+          };
           export type userById = (model: unknown, args: {
               readonly id: string;
           }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.Person | null | undefined>;
@@ -1082,17 +1084,17 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
               readonly rank?: rank;
-          }
+          };
           export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
           export type rank = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<NSMsteamsPackagesRankModels.Rank>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly userById?: userById;
-          }
+          };
           export type userById = (model: unknown, args: {
               readonly id: string;
           }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -1153,9 +1155,9 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly isUser?: isUser;
-          }
+          };
           export type isUser = (model: unknown, args: {
               readonly userParam: Models.UserParam;
               readonly userType: Models.UserType;
@@ -1210,17 +1212,17 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
               readonly rank?: rank;
-          }
+          };
           export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
           export type rank = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<NSMsteamsPackagesRankModels.Rank>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly userById?: userById;
-          }
+          };
           export type userById = (model: unknown, args: {
               readonly params?: Models.UserInput | null;
           }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -1262,17 +1264,17 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
               readonly rank?: rank;
-          }
+          };
           export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
           export type rank = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<NSMsteamsPackagesRankModels.Rank>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly userById?: userById;
-          }
+          };
           export type userById = (model: unknown, args: {
               readonly id: string;
           }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -1332,17 +1334,17 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
               readonly rank?: rank;
-          }
+          };
           export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
           export type rank = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<NSMsteamsPackagesRankModels.Rank>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly userById?: userById;
-          }
+          };
           export type userById = (model: unknown, args: {
               readonly params?: Models.UserParams | null;
           }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -1384,17 +1386,17 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
                 readonly dateTime?: dateTime;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type dateTime = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.DateTime>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userById?: userById;
-            }
+            };
             export type userById = (model: unknown, args: {
                 readonly id: string;
             }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -1436,17 +1438,17 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
                 readonly dateTime?: dateTime;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type dateTime = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.DateTime>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly userById?: userById;
-            }
+            };
             export type userById = (model: unknown, args: {
                 readonly id: string;
             }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User | null | undefined>;
@@ -1495,13 +1497,13 @@ describe(generateTS, () => {
         import type { ResolveInfo } from "@graphitation/supermassive";
         import * as Models from "./models.interface";
         export declare namespace User {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly id?: id;
                 readonly name?: name;
                 readonly age?: age;
                 readonly rating?: rating;
                 readonly isAdmin?: isAdmin;
-            }
+            };
             export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type name = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
             export type age = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<number | null | undefined>;
@@ -1509,9 +1511,9 @@ describe(generateTS, () => {
             export type isAdmin = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<boolean>;
         }
         export declare namespace Query {
-            export interface Resolvers {
+            export type Resolvers = {
                 readonly node?: node;
-            }
+            };
             export type node = (model: unknown, args: {
                 readonly id: string;
                 readonly name: string;
@@ -1551,15 +1553,15 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace Node {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly __resolveType?: __resolveType;
-          }
+          };
           export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly node?: node;
-          }
+          };
           export type node = (model: unknown, args: {
               readonly id: string;
           }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.Node>;
@@ -1632,33 +1634,33 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace Node {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly __resolveType?: __resolveType;
-          }
+          };
           export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
       }
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
-          }
+          };
           export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
       }
       export declare namespace Admin {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
-          }
+          };
           export type id = (model: Models.Admin, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
       }
       export declare namespace Users {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly __resolveType?: __resolveType;
-          }
+          };
           export type __resolveType = (parent: Models.Admin | Models.User, context: unknown, info: ResolveInfo) => PromiseOrValue<"Admin" | "User" | null>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly node?: node;
-          }
+          };
           export type node = (model: unknown, args: {
               readonly id: string;
           }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.Node>;
@@ -1748,23 +1750,23 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace Node {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly __resolveType?: __resolveType;
-          }
+          };
           export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
       }
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
               readonly userType?: userType;
-          }
+          };
           export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
           export type userType = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.Type>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly user?: user;
-          }
+          };
           export type user = (model: unknown, args: {
               readonly id: string;
           }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User>;
@@ -1835,23 +1837,23 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace Node {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly __resolveType?: __resolveType;
-          }
+          };
           export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
       }
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
               readonly userType?: userType;
-          }
+          };
           export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
           export type userType = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.Type>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly user?: user;
-          }
+          };
           export type user = (model: unknown, args: {
               readonly id: string;
           }, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.User>;
@@ -1924,10 +1926,10 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace Foo {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly default?: _default;
               readonly number?: _number;
-          }
+          };
           export type _default = (model: Models.Foo, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
           export type _number = (model: Models.Foo, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.Bar>;
       }
@@ -2074,6 +2076,120 @@ describe(generateTS, () => {
     expect(models).toMatch("import type { StringScopeModel as _StringScope");
   });
 
+  it.each([false, true])(
+    "accepts generated resolvers in Supermassive without wrappers (mandatory: %s)",
+    (mandatoryResolverTypes) => {
+      const { files } = generateTS(
+        parse(`
+          interface Node { id: ID! }
+          type User implements Node { id: ID!, name: String! }
+          union SearchResult = User
+          extend type Query { user(id: ID!): User! }
+          type Mutation { rename(name: String!): User! }
+          type Subscription { userChanged: User! }
+        `),
+        {
+          outputPath: __dirname,
+          documentPath: path.join(__dirname, "schema.graphql"),
+          contextTypePath: "./resolver-context",
+          contextTypeName: "ResolverContext",
+          legacyCompat: true,
+          generateResolverMap: true,
+          mandatoryResolverTypes,
+        },
+      );
+      const sources = new Map(
+        files.map((file) => [file.fileName, file.content]),
+      );
+      sources.set(
+        "resolver-context.ts",
+        "export interface ResolverContext { userName: string; }",
+      );
+      expectCompiles(
+        sources,
+        `
+          import type ResolversMap from "./resolvers.interface";
+          import type { Query, Mutation, Subscription, User, Node, SearchResult } from "./resolvers.interface";
+          import type * as Legacy from "./legacy-resolvers.interface";
+          import type { UserResolvers, SchemaFragment, executeWithSchema } from "@graphitation/supermassive";
+          type ExecutionWithSchemaArgs = Parameters<typeof executeWithSchema>[0];
+
+          const query: Query.Resolvers = {
+            user: (_source, args, context) => ({ id: args.id, name: context.userName }),
+          };
+          const mutation: Mutation.Resolvers = {
+            rename: (_source, args) => ({ id: "id", name: args.name }),
+          };
+          const subscription: Subscription.Resolvers = {
+            userChanged: {
+              async *subscribe() { yield { userChanged: { id: "id", name: "name" } }; },
+            },
+          };
+          const user: User.Resolvers = { id: (source) => source.id };
+          const workerResolvers: {
+            Query: Legacy.QueryResolvers.Resolvers;
+            Mutation: Legacy.MutationResolvers.Resolvers;
+            Subscription: Legacy.SubscriptionResolvers.Resolvers;
+            User: Legacy.UserResolvers.Resolvers;
+            Node: Node.Resolvers;
+            SearchResult: SearchResult.Resolvers;
+          } = {
+            Query: query,
+            Mutation: mutation,
+            Subscription: subscription,
+            User: user,
+            Node: { __resolveType: () => "User" },
+            SearchResult: { __resolveType: () => "User" },
+          };
+          const resolvers: UserResolvers = workerResolvers;
+          declare const generatedMap: ResolversMap;
+          const defaultMap: UserResolvers = generatedMap;
+          declare const fragment: SchemaFragment;
+          const withResolvers: SchemaFragment = { ...fragment, resolvers: workerResolvers };
+          declare const execution: ExecutionWithSchemaArgs;
+          const withSchema: ExecutionWithSchemaArgs = { ...execution, resolvers: workerResolvers };
+
+          type Equal<A, B> =
+            (<T>() => T extends A ? 1 : 2) extends
+            (<T>() => T extends B ? 1 : 2) ? true : false;
+          type Assert<T extends true> = T;
+          type QueryKeys = Assert<Equal<keyof Query.Resolvers, "user">>;
+          type MapKeys = Assert<Equal<keyof ResolversMap,
+            "Node" | "User" | "SearchResult" | "Query" | "Mutation" | "Subscription">>;
+          const invalidField: Query.Resolvers = {
+            user: query.user!,
+            // @ts-expect-error Resolver keys must remain schema-specific.
+            missing: () => null,
+          };
+          const invalidReturn: Query.Resolvers = {
+            // @ts-expect-error Resolver results must retain model types.
+            user: () => ({ id: 123, name: "name" }),
+          };
+          const invalidArgs: Query.Resolvers = {
+            user: (_source, args, context) => {
+              // @ts-expect-error Resolver arguments must retain their types.
+              const id: number = args.id;
+              // @ts-expect-error Resolver context must retain its type.
+              const name: number = context.userName;
+              return { id: args.id, name: context.userName };
+            },
+          };
+          // @ts-expect-error Resolver fields must remain readonly.
+          query.user = () => ({ id: "id", name: "name" });
+          ${
+            mandatoryResolverTypes
+              ? `// @ts-expect-error Extended root fields must remain required.
+                 const missingField: Query.Resolvers = {};
+                 // @ts-expect-error Extended root types must remain required.
+                 const missingType: ResolversMap = {};`
+              : `const emptyFields: Query.Resolvers = {};
+                 const emptyMap: ResolversMap = {};`
+          }
+        `,
+      );
+    },
+  );
+
   it("generateTS with generateResolverMap option", () => {
     const { resolvers } = runGenerateTest(
       graphql`
@@ -2093,23 +2209,24 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
               readonly name?: name;
-          }
+          };
           export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
           export type name = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly users?: users;
-          }
+          };
           export type users = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.User>>;
       }
-      export default interface ResolversMap {
+      type ResolversMap = {
           readonly User?: User.Resolvers;
           readonly Query?: Query.Resolvers;
-      }
+      };
+      export default ResolversMap;
       "
     `);
   });
@@ -2128,9 +2245,9 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly isAdmin: isAdmin;
-          }
+          };
           export type isAdmin = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<boolean | null | undefined>;
       }
       "
@@ -2156,23 +2273,24 @@ describe(generateTS, () => {
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace User {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly id?: id;
               readonly name?: name;
-          }
+          };
           export type id = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
           export type name = (model: Models.User, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
       }
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly users: users;
-          }
+          };
           export type users = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.User>>;
       }
-      export default interface ResolversMap {
+      type ResolversMap = {
           readonly User?: User.Resolvers;
           readonly Query: Query.Resolvers;
-      }
+      };
+      export default ResolversMap;
       "
     `);
   });
@@ -2190,9 +2308,9 @@ describe(generateTS, () => {
       "import type { PromiseOrValue } from "@graphitation/supermassive";
       import type { ResolveInfo } from "@graphitation/supermassive";
       export declare namespace Mutation {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly updateId?: updateId;
-          }
+          };
           export type updateId = (model: unknown, args: {
               readonly newId: string;
           }, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
@@ -2215,21 +2333,21 @@ describe(generateTS, () => {
       `,
     );
     expect(models).toMatchInlineSnapshot(`
-     "export * from "./enums.interface";
-     // Base type for all models. Enables automatic resolution of abstract GraphQL types (interfaces, unions)
-     export interface BaseModel {
-         readonly __typename?: string;
-     }
-     "
-     `);
+           "export * from "./enums.interface";
+           // Base type for all models. Enables automatic resolution of abstract GraphQL types (interfaces, unions)
+           export interface BaseModel {
+               readonly __typename?: string;
+           }
+           "
+         `);
     expect(resolvers).toMatchInlineSnapshot(`
       "import type { PromiseOrValue } from "@graphitation/supermassive";
       import type { ResolveInfo } from "@graphitation/supermassive";
       import * as Models from "./models.interface";
       export declare namespace Query {
-          export interface Resolvers {
+          export type Resolvers = {
               readonly foo?: foo;
-          }
+          };
           export type foo = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<Models.Foo | null | undefined>;
       }
       "
@@ -2244,13 +2362,13 @@ describe(generateTS, () => {
       `,
     );
     expect(models).toMatchInlineSnapshot(`
-     "// Base type for all models. Enables automatic resolution of abstract GraphQL types (interfaces, unions)
-     export interface BaseModel {
-         readonly __typename?: string;
-     }
-     export type DateTime = unknown;
-     "
-     `);
+           "// Base type for all models. Enables automatic resolution of abstract GraphQL types (interfaces, unions)
+           export interface BaseModel {
+               readonly __typename?: string;
+           }
+           export type DateTime = unknown;
+           "
+         `);
   });
 
   it("legacyCompat uses input types from models", () => {
@@ -2273,21 +2391,21 @@ describe(generateTS, () => {
     );
 
     expect(legacyResolvers).toMatchInlineSnapshot(`
-    "import * as Resolvers from "./resolvers.interface";
-    import * as Models from "./models.interface";
-    export declare namespace Args {
-        export type QueryUserArgs = {
-            readonly input?: Models.UserInput | null;
-        };
-    }
-    export namespace UserResolvers {
-        export type Resolvers = Resolvers.User.Resolvers;
-    }
-    export namespace QueryResolvers {
-        export type Resolvers = Resolvers.Query.Resolvers;
-    }
-    "
-    `);
+          "import * as Resolvers from "./resolvers.interface";
+          import * as Models from "./models.interface";
+          export declare namespace Args {
+              export type QueryUserArgs = {
+                  readonly input?: Models.UserInput | null;
+              };
+          }
+          export namespace UserResolvers {
+              export type Resolvers = Resolvers.User.Resolvers;
+          }
+          export namespace QueryResolvers {
+              export type Resolvers = Resolvers.Query.Resolvers;
+          }
+          "
+        `);
     expect(legacyTypes).toMatchInlineSnapshot(`
       "import * as Models from "./models.interface";
       export * from "./models.interface";
