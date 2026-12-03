@@ -1,5 +1,5 @@
 {
-  "type": "none",
+  "type": "patch",
   "comment": "Update CLI snapshots for the closed resolver type aliases emitted by ts-codegen; no CLI implementation changes.",
   "packageName": "@graphitation/cli",
   "email": "jakubvejr@microsoft.com_msteamsmdb",
