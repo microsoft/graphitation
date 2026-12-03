@@ -1,8 +1,16 @@
 # Change Log - @graphitation/apollo-forest-run
 
-<!-- This log was last generated on Thu, 26 Nov 2026 14:10:59 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 03 Dec 2026 13:41:33 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.26.0
+
+Thu, 03 Dec 2026 13:41:33 GMT
+
+### Minor changes
+
+- @defer support: ForestRun.writeExecutionResult writes complete and incremental delivery results (2022 draft format), splicing subsequent results into the stored result (vrazuvaev@microsoft.com_msteamsmdb)
 
 ## 0.25.14
 
