@@ -355,7 +355,7 @@ describe(generateTS, () => {
         "
       `);
     });
-    test("extensions are not generated in the models", () => {
+    test("extensions aren't generated in the models", () => {
       const { models } = runGenerateTest(graphql`
         extend schema @import(from: "@msteams/packages-test", defs: ["User"])
 
@@ -1890,19 +1890,17 @@ describe(generateTS, () => {
   });
 
   it("handles reserved keywords", () => {
-    const { models, resolvers, enums } = runGenerateTest(
-      graphql`
-        input FooInput {
-          default: String!
-          number: Bar!
-        }
+    const { models, resolvers, enums } = runGenerateTest(graphql`
+      input FooInput {
+        default: String!
+        number: Bar!
+      }
 
-        type Foo {
-          default: String!
-          number: Bar!
-        }
-      `,
-    );
+      type Foo {
+        default: String!
+        number: Bar!
+      }
+    `);
 
     expect(enums).toMatchInlineSnapshot(`undefined`);
     expect(models).toMatchInlineSnapshot(`
@@ -2296,13 +2294,11 @@ describe(generateTS, () => {
   });
 
   it("does not emit empty models.interface.ts", () => {
-    const { resolvers, models } = runGenerateTest(
-      graphql`
-        extend type Mutation {
-          updateId(newId: ID!): ID
-        }
-      `,
-    );
+    const { resolvers, models } = runGenerateTest(graphql`
+      extend type Mutation {
+        updateId(newId: ID!): ID
+      }
+    `);
     expect(models).toBeUndefined();
     expect(resolvers).toMatchInlineSnapshot(`
       "import type { PromiseOrValue } from "@graphitation/supermassive";
@@ -2320,18 +2316,16 @@ describe(generateTS, () => {
   });
 
   it("emits models.interface.ts to re-export enums", () => {
-    const { resolvers, models } = runGenerateTest(
-      graphql`
-        extend type Query {
-          foo: Foo
-        }
+    const { resolvers, models } = runGenerateTest(graphql`
+      extend type Query {
+        foo: Foo
+      }
 
-        enum Foo {
-          Bar
-          Baz
-        }
-      `,
-    );
+      enum Foo {
+        Bar
+        Baz
+      }
+    `);
     expect(models).toMatchInlineSnapshot(`
            "export * from "./enums.interface";
            // Base type for all models. Enables automatic resolution of abstract GraphQL types (interfaces, unions)
@@ -2355,12 +2349,10 @@ describe(generateTS, () => {
   });
 
   it("emits models.interface.ts for custom scalars", () => {
-    const { models } = runGenerateTest(
-      graphql`
-        scalar DateTime
-        scalar String
-      `,
-    );
+    const { models } = runGenerateTest(graphql`
+      scalar DateTime
+      scalar String
+    `);
     expect(models).toMatchInlineSnapshot(`
            "// Base type for all models. Enables automatic resolution of abstract GraphQL types (interfaces, unions)
            export interface BaseModel {
