@@ -1,8 +1,16 @@
 # Change Log - @graphitation/ts-codegen
 
-<!-- This log was last generated on Thu, 22 Oct 2026 09:31:02 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 03 Dec 2026 15:08:39 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 5.8.0
+
+Thu, 03 Dec 2026 15:08:39 GMT
+
+### Minor changes
+
+- Generate resolver maps as closed type aliases for Supermassive compatibility without per-resolver wrappers. Generated resolver declarations no longer support interface declaration merging. (jakubvejr@microsoft.com_msteamsmdb)
 
 ## 5.7.0
 

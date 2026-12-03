@@ -1,8 +1,17 @@
 # Change Log - @graphitation/cli
 
-<!-- This log was last generated on Thu, 22 Oct 2026 09:31:02 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 03 Dec 2026 15:08:39 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 3.5.1
+
+Thu, 03 Dec 2026 15:08:39 GMT
+
+### Patches
+
+- Update CLI snapshots for the closed resolver type aliases emitted by ts-codegen; no CLI implementation changes. (jakubvejr@microsoft.com_msteamsmdb)
+- Bump @graphitation/ts-codegen to v5.8.0
 
 ## 3.5.0
 

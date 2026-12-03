@@ -3159,7 +3159,7 @@ __metadata:
   resolution: "@graphitation/cli@workspace:packages/cli"
   dependencies:
     "@graphitation/supermassive-extractors": "npm:^2.3.1"
-    "@graphitation/ts-codegen": "npm:^5.7.0"
+    "@graphitation/ts-codegen": "npm:^5.8.0"
     "@types/jest": "npm:^26.0.22"
     commander: "npm:^8.3.0"
     fast-glob: "npm:^3.2.12"
@@ -3430,7 +3430,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@graphitation/ts-codegen@npm:^5.7.0, @graphitation/ts-codegen@workspace:packages/ts-codegen":
+"@graphitation/ts-codegen@npm:^5.8.0, @graphitation/ts-codegen@workspace:packages/ts-codegen":
   version: 0.0.0-use.local
   resolution: "@graphitation/ts-codegen@workspace:packages/ts-codegen"
   dependencies:
