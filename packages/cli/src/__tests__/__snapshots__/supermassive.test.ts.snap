@@ -183,13 +183,13 @@ import type { PromiseOrValue, IterableOrAsyncIterable } from "@graphitation/supe
 import type { ResolveInfo } from "@graphitation/supermassive";
 import * as Models from "./models.interface";
 export declare namespace SearchResult {
-    export interface Resolvers {
+    export type Resolvers = {
         readonly __resolveType?: __resolveType;
-    }
+    };
     export type __resolveType = (parent: Models.Person | Models.Starship | Models.Transport | Models.Species | Models.Vehicle | Models.Planet | Models.Film, context: unknown, info: ResolveInfo) => PromiseOrValue<"Person" | "Starship" | "Transport" | "Species" | "Vehicle" | "Planet" | "Film" | null>;
 }
 export declare namespace Query {
-    export interface Resolvers {
+    export type Resolvers = {
         readonly node?: node;
         readonly search?: search;
         readonly person?: person;
@@ -211,7 +211,7 @@ export declare namespace Query {
         readonly allPlanets?: allPlanets;
         readonly allSpecies?: allSpecies;
         readonly allTransports?: allTransports;
-    }
+    };
     export type node = (model: unknown, args: {
         readonly nodeType: Models.NodeType;
         readonly id: number;
@@ -266,13 +266,13 @@ export declare namespace Query {
     export type allTransports = (model: unknown, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.Transport | null | undefined> | null | undefined>;
 }
 export declare namespace Node {
-    export interface Resolvers {
+    export type Resolvers = {
         readonly __resolveType?: __resolveType;
-    }
+    };
     export type __resolveType = (parent: unknown, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null>;
 }
 export declare namespace Film {
-    export interface Resolvers {
+    export type Resolvers = {
         readonly title?: title;
         readonly starships?: starships;
         readonly edited?: edited;
@@ -287,7 +287,7 @@ export declare namespace Film {
         readonly characters?: characters;
         readonly species?: species;
         readonly id?: id;
-    }
+    };
     export type title = (model: Models.Film, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string>;
     export type starships = (model: Models.Film, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.Starship | null | undefined> | null | undefined>;
     export type edited = (model: Models.Film, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
@@ -304,7 +304,7 @@ export declare namespace Film {
     export type id = (model: Models.Film, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<number | null | undefined>;
 }
 export declare namespace Vehicle {
-    export interface Resolvers {
+    export type Resolvers = {
         readonly id?: id;
         readonly name?: name;
         readonly vehicle_class?: vehicle_class;
@@ -321,7 +321,7 @@ export declare namespace Vehicle {
         readonly crew?: crew;
         readonly length?: length;
         readonly cost_in_credits?: cost_in_credits;
-    }
+    };
     export type id = (model: Models.Vehicle, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<number | null | undefined>;
     export type name = (model: Models.Vehicle, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
     export type vehicle_class = (model: Models.Vehicle, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
@@ -340,7 +340,7 @@ export declare namespace Vehicle {
     export type cost_in_credits = (model: Models.Vehicle, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<number | null | undefined>;
 }
 export declare namespace Person {
-    export interface Resolvers {
+    export type Resolvers = {
         readonly id?: id;
         readonly edited?: edited;
         readonly name?: name;
@@ -357,7 +357,7 @@ export declare namespace Person {
         readonly vehicles?: vehicles;
         readonly starships?: starships;
         readonly films?: films;
-    }
+    };
     export type id = (model: Models.Person, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<number | null | undefined>;
     export type edited = (model: Models.Person, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
     export type name = (model: Models.Person, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
@@ -376,7 +376,7 @@ export declare namespace Person {
     export type films = (model: Models.Person, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.Film | null | undefined> | null | undefined>;
 }
 export declare namespace Starship {
-    export interface Resolvers {
+    export type Resolvers = {
         readonly id?: id;
         readonly films?: films;
         readonly pilots?: pilots;
@@ -396,7 +396,7 @@ export declare namespace Starship {
         readonly cost_in_credits?: cost_in_credits;
         readonly manufacturer?: manufacturer;
         readonly image?: image;
-    }
+    };
     export type id = (model: Models.Starship, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<number | null | undefined>;
     export type films = (model: Models.Starship, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.Film | null | undefined> | null | undefined>;
     export type pilots = (model: Models.Starship, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.Person | null | undefined> | null | undefined>;
@@ -418,7 +418,7 @@ export declare namespace Starship {
     export type image = (model: Models.Starship, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
 }
 export declare namespace Planet {
-    export interface Resolvers {
+    export type Resolvers = {
         readonly id?: id;
         readonly edited?: edited;
         readonly climate?: climate;
@@ -433,7 +433,7 @@ export declare namespace Planet {
         readonly population?: population;
         readonly residents?: residents;
         readonly films?: films;
-    }
+    };
     export type id = (model: Models.Planet, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<number | null | undefined>;
     export type edited = (model: Models.Planet, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
     export type climate = (model: Models.Planet, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
@@ -450,7 +450,7 @@ export declare namespace Planet {
     export type films = (model: Models.Planet, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<IterableOrAsyncIterable<Models.Film | null | undefined> | null | undefined>;
 }
 export declare namespace Species {
-    export interface Resolvers {
+    export type Resolvers = {
         readonly edited?: edited;
         readonly classification?: classification;
         readonly name?: name;
@@ -465,7 +465,7 @@ export declare namespace Species {
         readonly average_lifespan?: average_lifespan;
         readonly average_height?: average_height;
         readonly id?: id;
-    }
+    };
     export type edited = (model: Models.Species, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
     export type classification = (model: Models.Species, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
     export type name = (model: Models.Species, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
@@ -482,7 +482,7 @@ export declare namespace Species {
     export type id = (model: Models.Species, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<number | null | undefined>;
 }
 export declare namespace Transport {
-    export interface Resolvers {
+    export type Resolvers = {
         readonly edited?: edited;
         readonly consumables?: consumables;
         readonly name?: name;
@@ -497,7 +497,7 @@ export declare namespace Transport {
         readonly manufacturer?: manufacturer;
         readonly image?: image;
         readonly id?: id;
-    }
+    };
     export type edited = (model: Models.Transport, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
     export type consumables = (model: Models.Transport, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
     export type name = (model: Models.Transport, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
@@ -513,7 +513,7 @@ export declare namespace Transport {
     export type image = (model: Models.Transport, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<string | null | undefined>;
     export type id = (model: Models.Transport, args: {}, context: unknown, info: ResolveInfo) => PromiseOrValue<number | null | undefined>;
 }
-export default interface ResolversMap {
+type ResolversMap = {
     readonly SearchResult?: SearchResult.Resolvers;
     readonly Query?: Query.Resolvers;
     readonly Node?: Node.Resolvers;
@@ -524,7 +524,8 @@ export default interface ResolversMap {
     readonly Planet?: Planet.Resolvers;
     readonly Species?: Species.Resolvers;
     readonly Transport?: Transport.Resolvers;
-}
+};
+export default ResolversMap;
 "
 `;
 

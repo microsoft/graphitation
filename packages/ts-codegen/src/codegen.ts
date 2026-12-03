@@ -31,11 +31,12 @@ export interface GenerateTSOptions {
    * @see createResolversMap in packages/ts-codegen/src/resolvers.ts
    *
    * @example
-   * export default interface ResolversMap {
+   * type ResolversMap = {
    *    readonly User?: User.Resolvers;
    *    readonly Post?: Post.Resolvers;
    *    readonly Query?: Query.Resolvers;
-   *   }
+   * };
+   * export default ResolversMap;
    * */
   generateResolverMap?: boolean;
   /**
@@ -49,16 +50,16 @@ export interface GenerateTSOptions {
    *
    * // generated resolver types (mandatoryResolverTypes: false)
    * export declare namespace User {
-   *    export interface Resolvers {
+   *    export type Resolvers = {
    *       readonly isAdmin?: isAdmin;
-   *    }
+   *    };
    * }
    *
    * // generated resolver types (mandatoryResolverTypes: true)
    * export declare namespace User {
-   *    export interface Resolvers {
+   *    export type Resolvers = {
    *       readonly isAdmin: isAdmin;
-   *    }
+   *    };
    * }
    */
   mandatoryResolverTypes?: boolean;
