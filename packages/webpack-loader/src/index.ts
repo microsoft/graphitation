@@ -23,6 +23,19 @@ interface Options {
   supermassiveSDL?: boolean;
 }
 
+const IMPORT_PATH_PATTERN = /^(["'])([^"'`\\\r\n]+\.(?:graphql|gql))\1$/;
+
+function parseImportPath(line: string): string {
+  const token = line.slice("#import".length).trim();
+  const match = IMPORT_PATH_PATTERN.exec(token);
+  if (!match) {
+    throw new Error(
+      `Invalid #import directive: ${line}. Expected a quoted path to a .graphql or .gql file.`,
+    );
+  }
+  return match[2];
+}
+
 function expandImports(source: string, options: Options) {
   const lines = source.trim().split(/[\r\n]+/);
   const outputHeader = options.importHelpers
@@ -34,8 +47,8 @@ var unique = useUnique();`
   let outputCode = ``;
   lines.some((line) => {
     if (line[0] === "#" && line.slice(1).split(" ")[0] === "import") {
-      const importFile = line.slice(1).split(" ")[1];
-      const parseDocument = `require(${importFile})`;
+      const importFile = parseImportPath(line);
+      const parseDocument = `require(${JSON.stringify(importFile)})`;
       const appendDef = `doc.definitions = doc.definitions.concat(unique(${parseDocument}.definitions));`;
       outputCode += appendDef + "\n";
     }
