@@ -1,8 +1,16 @@
 # Change Log - @graphitation/webpack-loader
 
-<!-- This log was last generated on Thu, 22 Oct 2026 09:31:02 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 10 Dec 2026 11:46:01 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 1.2.0
+
+Thu, 10 Dec 2026 11:46:01 GMT
+
+### Minor changes
+
+- Throw on unsupported files (pavelglac@gmail.com)
 
 ## 1.1.36
 

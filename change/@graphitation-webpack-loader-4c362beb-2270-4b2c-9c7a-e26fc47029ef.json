@@ -1,7 +1,0 @@
-{
-  "type": "minor",
-  "comment": "Throw on unsupported files",
-  "packageName": "@graphitation/webpack-loader",
-  "email": "pavelglac@gmail.com",
-  "dependentChangeType": "patch"
-}
