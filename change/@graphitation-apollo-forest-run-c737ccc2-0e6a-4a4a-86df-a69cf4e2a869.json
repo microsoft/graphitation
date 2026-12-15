@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Support keyFields functions that return the id string, as Apollo does",
+  "packageName": "@graphitation/apollo-forest-run",
+  "email": "chris@chriswiggins.co.nz",
+  "dependentChangeType": "patch"
+}

@@ -2845,3 +2845,44 @@ test("updates a list item that is null in one chunk and an object in another", (
   });
   expect(single.complete).toBe(true);
 });
+
+test("uses the id returned by a keyFields function", () => {
+  const cache = new ForestRun({
+    typePolicies: {
+      Playing: {
+        keyFields: (object) => `${object.id}@${object.started}`,
+      },
+    },
+  });
+  const query = gql`
+    query {
+      playing {
+        id
+        started
+        name
+      }
+    }
+  `;
+  const data = {
+    playing: [
+      { __typename: "Playing", id: "s1", started: 1, name: "a" },
+      { __typename: "Playing", id: "s1", started: 2, name: "b" },
+    ],
+  };
+  cache.writeQuery({ query, data });
+
+  expect(cache.identify({ __typename: "Playing", id: "s1", started: 1 })).toBe(
+    "s1@1",
+  );
+  expect(cache.readQuery({ query })).toEqual(data);
+  expect(
+    cache.readFragment({
+      id: "s1@2",
+      fragment: gql`
+        fragment PlayingName on Playing {
+          name
+        }
+      `,
+    }),
+  ).toEqual({ __typename: "Playing", name: "b" });
+});
