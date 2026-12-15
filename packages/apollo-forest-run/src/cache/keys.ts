@@ -71,6 +71,11 @@ export function objectKey(
       return false;
     }
 
+    // ApolloCompat: a keyFields function may return the id itself
+    if (typeof keyFields === "string") {
+      return keyFields || undefined;
+    }
+
     if (!Array.isArray(keyFields)) {
       throw new Error(`Only simple keyFields are supported`);
     }
