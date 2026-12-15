@@ -2845,3 +2845,62 @@ test("updates a list item that is null in one chunk and an object in another", (
   });
   expect(single.complete).toBe(true);
 });
+
+describe("cache.modify accepts any new leaf value", () => {
+  const query = gql`
+    query {
+      comment {
+        id
+        pinnedAt
+        count
+        meta
+      }
+    }
+  `;
+  const setup = () => {
+    const cache = new ForestRun();
+    cache.writeQuery({
+      query,
+      data: {
+        comment: {
+          __typename: "Comment",
+          id: "c1",
+          pinnedAt: null,
+          count: 1,
+          meta: { a: 1 },
+        },
+      },
+    });
+    const modify = (field: string, value: unknown) =>
+      cache.modify({ id: "Comment:c1", fields: { [field]: () => value } });
+    const read = () => cache.readQuery<any>({ query })?.comment;
+    return { modify, read };
+  };
+
+  test("null to a string and back to null", () => {
+    const { modify, read } = setup();
+    modify("pinnedAt", "2026-01-01");
+    expect(read().pinnedAt).toBe("2026-01-01");
+    modify("pinnedAt", null);
+    expect(read().pinnedAt).toBe(null);
+  });
+
+  test("null to a Date", () => {
+    const { modify, read } = setup();
+    const date = new Date(0);
+    modify("pinnedAt", date);
+    expect(read().pinnedAt).toBe(date);
+  });
+
+  test("a number to a string", () => {
+    const { modify, read } = setup();
+    modify("count", "many");
+    expect(read().count).toBe("many");
+  });
+
+  test("an object scalar to another object", () => {
+    const { modify, read } = setup();
+    modify("meta", { b: 2 });
+    expect(read().meta).toEqual({ b: 2 });
+  });
+});
