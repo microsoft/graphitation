@@ -2845,3 +2845,59 @@ test("updates a list item that is null in one chunk and an object in another", (
   });
   expect(single.complete).toBe(true);
 });
+
+describe("cache.modify in an optimistic transaction", () => {
+  const query = gql`
+    query {
+      comment {
+        id
+        text
+      }
+    }
+  `;
+  const comment = (text: string) => ({
+    comment: { __typename: "Comment", id: "c1", text },
+  });
+
+  test("modifies a node that is only in the data forest", () => {
+    const cache = new ForestRun();
+    cache.writeQuery({ query, data: comment("a") });
+    const notified: unknown[] = [];
+    const cancel = cache.watch({
+      query,
+      optimistic: true,
+      callback: (diff) => notified.push(diff.result),
+    });
+
+    cache.recordOptimisticTransaction((c) => {
+      c.modify({ id: "Comment:c1", fields: { text: () => "b" } });
+    }, "opt");
+
+    expect(cache.readQuery({ query }, true)).toEqual(comment("b"));
+    expect(cache.readQuery({ query }, false)).toEqual(comment("a"));
+    expect(notified).toEqual([comment("b")]);
+
+    cache.removeOptimistic("opt");
+    expect(cache.readQuery({ query }, true)).toEqual(comment("a"));
+    cancel();
+  });
+
+  test("modifies a value written by a lower optimistic layer", () => {
+    const cache = new ForestRun();
+    cache.writeQuery({ query, data: comment("a") });
+    cache.recordOptimisticTransaction((c) => {
+      c.writeQuery({ query, data: comment("b") });
+    }, "opt1");
+
+    cache.recordOptimisticTransaction((c) => {
+      c.modify({
+        id: "Comment:c1",
+        fields: { text: (text: string) => text + "c" },
+      });
+    }, "opt2");
+    expect(cache.readQuery({ query }, true)).toEqual(comment("bc"));
+
+    cache.removeOptimistic("opt2");
+    expect(cache.readQuery({ query }, true)).toEqual(comment("b"));
+  });
+});
