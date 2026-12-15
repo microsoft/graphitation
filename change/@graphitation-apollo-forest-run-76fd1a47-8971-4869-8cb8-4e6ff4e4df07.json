@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "cache.modify in an optimistic transaction modifies nodes of the layers beneath it",
+  "packageName": "@graphitation/apollo-forest-run",
+  "email": "chris@chriswiggins.co.nz",
+  "dependentChangeType": "patch"
+}

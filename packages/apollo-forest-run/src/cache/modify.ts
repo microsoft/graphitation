@@ -75,7 +75,13 @@ export function modify(
 
   const targetForest = getActiveForest(store, activeTransaction);
   const layers = getEffectiveWriteLayers(store, targetForest, optimistic);
-  const layerDifferenceMap = runModifiers(env, layers, id, options.fields);
+  const layerDifferenceMap = runModifiers(
+    env,
+    store,
+    layers,
+    id,
+    options.fields,
+  );
 
   if (!layerDifferenceMap.size) {
     return { options, dirty: false, affected: new Set() };
@@ -91,12 +97,29 @@ export function modify(
     getNodeChunks(getEffectiveReadLayers(store, targetForest, false), key);
 
   for (const [layer, layerDifference] of layerDifferenceMap.entries()) {
-    resolveAffectedOperations(layer, layerDifference, affectedOperations);
+    // An optimistic layer is modified on top of the layers beneath it: its trees are created from theirs
+    const sourceLayers =
+      layer === store.dataForest
+        ? [layer]
+        : getEffectiveReadLayers(store, layer, false);
+    const layerAffectedOperations = new Map();
+    for (const sourceLayer of sourceLayers) {
+      resolveAffectedOperations(
+        sourceLayer,
+        layerDifference,
+        layerAffectedOperations,
+      );
+    }
+    for (const [operation, difference] of layerAffectedOperations) {
+      affectedOperations.set(operation, difference);
+    }
     const updated = updateAffectedTrees(
       env,
-      targetForest,
-      affectedOperations,
+      layer,
+      layerAffectedOperations,
       chunkProvider,
+      undefined,
+      sourceLayers,
     ).length;
     updatedLayers += updated ? 1 : 0;
 
@@ -188,6 +211,7 @@ export function modify(
 
 function runModifiers(
   env: CacheEnv,
+  store: Store,
   layers: (DataForest | OptimisticLayer)[],
   nodeKey: string,
   fields: Modifier<any> | Modifiers,
@@ -223,7 +247,13 @@ function runModifiers(
   };
 
   for (const layer of layers) {
-    const chunks = [...getNodeChunks([layer], nodeKey)];
+    // Fields of an optimistic layer default to values of the layers beneath it
+    const readLayers =
+      layer === store.dataForest
+        ? [layer]
+        : getEffectiveReadLayers(store, layer, false);
+    context.layers = readLayers;
+    const chunks = [...getNodeChunks(readLayers, nodeKey)];
     if (!chunks.length) {
       continue;
     }
@@ -294,7 +324,7 @@ function runModifiers(
         const replacement: Replacement = {
           kind: DifferenceKind.Replacement,
           oldValue,
-          newValue: toGraphValue(env, layer, oldValue, newSourceValue),
+          newValue: toGraphValue(env, readLayers, oldValue, newSourceValue),
         };
         Difference.addFieldDifference(nodeDifference, fieldEntry, replacement);
         Difference.addDirtyField(nodeDifference, fieldEntry);
@@ -489,7 +519,7 @@ function deleteTreeChunkItem(
 // TODO: move this to "convert"
 function toGraphValue(
   env: CacheEnv,
-  layer: DataForest | OptimisticLayer,
+  layers: (DataForest | OptimisticLayer)[],
   base: GraphValue,
   newSourceValue: StoreValue,
 ): GraphValue {
@@ -513,7 +543,7 @@ function toGraphValue(
       operation: oldChunk.operation,
       recyclableValues: new Map(),
       danglingReferences: new Set(),
-      getChunks: (ref) => getObjectChunks([layer], ref),
+      getChunks: (ref) => getObjectChunks(layers, ref),
     };
 
     return toGraphCompositeChunk(

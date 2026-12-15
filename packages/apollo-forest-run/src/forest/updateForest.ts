@@ -33,11 +33,19 @@ export function updateAffectedTrees(
   affectedOperations: Map<OperationDescriptor, NodeDifferenceMap>,
   getNodeChunks?: (key: NodeKey) => Iterable<NodeChunk>,
   incomingResult?: IndexedTree,
+  // Layers to take a tree from when the forest has none yet (forest is an optimistic layer over them)
+  sourceLayers?: (DataForest | OptimisticLayer)[],
 ): UpdateTreeResult[] {
   // Note: affectedOperations may contain false-positives (updateTree will ignore those)
   const allUpdated: UpdateTreeResult[] = [];
   for (const [operation, difference] of affectedOperations.entries()) {
-    const currentTreeState = forest.trees.get(operation.id);
+    let currentTreeState = forest.trees.get(operation.id);
+    for (const layer of sourceLayers ?? []) {
+      if (currentTreeState) {
+        break;
+      }
+      currentTreeState = layer.trees.get(operation.id);
+    }
     assert(currentTreeState);
     const result = updateTree(env, currentTreeState, difference, getNodeChunks);
     if (result.updatedTree === currentTreeState) {
