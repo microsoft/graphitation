@@ -109,6 +109,9 @@ export function applyReadPolicies(
   readPoliciesMap: Map<TypeName, Map<FieldName, FieldReadFunction>>,
   tree: IndexedTree,
 ) {
+  if (!readPoliciesMap.size) {
+    return tree;
+  }
   const conversionContext: ConversionContext = {
     env,
     operation: tree.operation,
@@ -186,6 +189,9 @@ export function applyMergePolicies(
   // Restricts merge policies to some fields
   applyToField?: (parent: ObjectChunk, field: FieldInfo) => boolean,
 ): IndexedTree {
+  if (!mergePoliciesMap.size) {
+    return incomingTree;
+  }
   const findChunkInfo = (value: ApolloStoreValue | SourceObject) => {
     if (typeof value !== "object" || value === null) {
       return undefined;

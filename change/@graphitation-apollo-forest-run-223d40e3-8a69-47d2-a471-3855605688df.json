@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Skip read and merge policy passes over chunks of types without policies",
+  "packageName": "@graphitation/apollo-forest-run",
+  "email": "chris@chriswiggins.co.nz",
+  "dependentChangeType": "patch"
+}

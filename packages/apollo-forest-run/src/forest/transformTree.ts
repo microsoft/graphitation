@@ -266,8 +266,7 @@ function collectChunks(
   for (const typeName of typeSet) {
     pushAll(chunks, tree.typeMap.get(typeName) ?? EMPTY_ARRAY);
   }
-  const nodes = filter.nodes ?? tree.nodes.keys();
-  for (const nodeKey of nodes) {
+  for (const nodeKey of filter.nodes ?? EMPTY_ARRAY) {
     const nodeChunks = tree.nodes.get(nodeKey) ?? EMPTY_ARRAY;
     for (let i = 0; i < nodeChunks.length; i++) {
       const chunk = nodeChunks[i];
