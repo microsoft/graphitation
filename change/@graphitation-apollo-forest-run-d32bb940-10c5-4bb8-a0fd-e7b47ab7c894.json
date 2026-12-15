@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "cache.modify accepts null, values of another type and object values for leaf fields",
+  "packageName": "@graphitation/apollo-forest-run",
+  "email": "chris@chriswiggins.co.nz",
+  "dependentChangeType": "patch"
+}

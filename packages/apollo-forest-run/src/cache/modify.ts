@@ -11,6 +11,8 @@ import type {
 } from "../descriptor/types";
 import type {
   GraphValue,
+  SourceCustomScalar,
+  SourceLeafList,
   SourceScalar,
   CompositeListChunk,
   ObjectChunk,
@@ -42,7 +44,7 @@ import {
   readField,
   toReference,
 } from "./policies";
-import { assert } from "../jsutils/assert";
+import { assert, assertNever } from "../jsutils/assert";
 import { DifferenceKind } from "../diff/types";
 import { fieldToStringKey } from "./keys";
 import { ConversionContext, toGraphCompositeChunk } from "./convert";
@@ -495,13 +497,15 @@ function toGraphValue(
 ): GraphValue {
   // TODO: invariants here require additional validation of newSourceValue right after modify call
   //   (otherwise they are not invariants because user code may return whatever it wants)
-  if (typeof base !== "object" || base === null) {
-    assert(
-      (typeof newSourceValue !== "object" || newSourceValue === null) &&
-        newSourceValue !== undefined,
-    );
-    assert(typeof base === typeof newSourceValue || newSourceValue === null);
-    return newSourceValue as SourceScalar;
+  if (base === null || Value.isLeafValue(base)) {
+    // ApolloCompat: InMemoryCache accepts any leaf value (null, a value of another type, a Date or other object)
+    assert(newSourceValue !== undefined);
+    if (typeof newSourceValue !== "object" || newSourceValue === null) {
+      return newSourceValue as SourceScalar | null;
+    }
+    return Array.isArray(newSourceValue)
+      ? Value.createLeafList(newSourceValue as SourceLeafList)
+      : Value.createComplexScalarValue(newSourceValue as SourceCustomScalar);
   }
   if (Value.isCompositeValue(base)) {
     assert(typeof newSourceValue === "object" && newSourceValue !== null);
@@ -523,7 +527,5 @@ function toGraphValue(
     );
   }
 
-  throw new Error(
-    `ForestRun doesn't support ${base.kind} value in cache.modify() API`,
-  );
+  assertNever(base);
 }
